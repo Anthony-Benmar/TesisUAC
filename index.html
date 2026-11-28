@@ -1,0 +1,2455 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>FracciPlay | I.E. N.° 50152 "El Carmen" - Calca (5.° Grado A)</title>
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Tipografía de alta legibilidad para proyección en aula -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Inter:wght@400;600;700;800;900&display=swap" rel="stylesheet">
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+            display: ['Fredoka', 'Inter', 'sans-serif'],
+          }
+        }
+      }
+    }
+  </script>
+
+  <style>
+    :root {
+      color-scheme: dark;
+    }
+
+    body {
+      background-color: #0b1120;
+      color: #f8fafc;
+      font-family: 'Inter', system-ui, sans-serif;
+      overflow-x: hidden;
+      user-select: none;
+    }
+
+    .font-display {
+      font-family: 'Fredoka', 'Inter', sans-serif;
+    }
+
+    /* Botones ergonómicos siguiendo Ley de Fitts para Air Mouse a 3 metros */
+    .fitts-btn {
+      min-height: 58px;
+      transition: transform 0.16s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.16s ease, border-color 0.16s ease, background-color 0.16s ease;
+    }
+    .fitts-btn:hover:not(:disabled) {
+      transform: scale(1.035);
+      box-shadow: 0 0 0 4px rgba(56, 189, 248, 0.45), 0 12px 26px -6px rgba(0, 0, 0, 0.65);
+    }
+    .fitts-btn:active:not(:disabled) {
+      transform: scale(0.975);
+    }
+
+    .world-card {
+      transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.22s ease, border-color 0.22s ease;
+    }
+    .world-card:hover {
+      transform: translateY(-6px) scale(1.02);
+      box-shadow: 0 0 0 4px rgba(56, 189, 248, 0.55), 0 22px 40px -10px rgba(0, 0, 0, 0.75);
+    }
+
+    /* Notación matemática de fracciones (numerador / línea / denominador) */
+    .math-frac {
+      display: inline-flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      vertical-align: middle;
+      line-height: 1.02;
+      font-weight: 900;
+      font-family: 'Fredoka', 'Inter', sans-serif;
+    }
+    .math-frac .num {
+      padding: 0 0.24em 0.06em;
+      border-bottom: 4px solid currentColor;
+      min-width: 1.25em;
+      text-align: center;
+    }
+    .math-frac .den {
+      padding: 0.08em 0.24em 0;
+      min-width: 1.25em;
+      text-align: center;
+    }
+    .math-frac-sm .num {
+      border-bottom-width: 3px;
+    }
+
+    /* Modo Air Mouse: puntero virtual suavizado con LERP */
+    body.air-mouse-active,
+    body.air-mouse-active * {
+      cursor: none !important;
+    }
+    #air-mouse-cursor {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 66px;
+      height: 66px;
+      margin-left: -33px;
+      margin-top: -33px;
+      pointer-events: none;
+      z-index: 99999;
+      display: none;
+      will-change: transform;
+    }
+    body.air-mouse-active #air-mouse-cursor {
+      display: block;
+    }
+    .air-mouse-ripple {
+      position: fixed;
+      width: 26px;
+      height: 26px;
+      margin-left: -13px;
+      margin-top: -13px;
+      border-radius: 9999px;
+      border: 4px solid #38bdf8;
+      box-shadow: 0 0 24px rgba(56, 189, 248, 0.95);
+      pointer-events: none;
+      z-index: 99998;
+      animation: rippleOut 0.55s ease-out forwards;
+    }
+    @keyframes rippleOut {
+      0% { transform: scale(0.65); opacity: 1; }
+      100% { transform: scale(4.5); opacity: 0; }
+    }
+
+    /* Animaciones generales y de juegos */
+    @keyframes popIn {
+      0% { opacity: 0; transform: scale(0.86) translateY(12px); }
+      100% { opacity: 1; transform: scale(1) translateY(0); }
+    }
+    .animate-pop {
+      animation: popIn 0.32s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+
+    @keyframes cloudDrift {
+      0% { transform: translateX(-12%); }
+      100% { transform: translateX(112%); }
+    }
+    .cloud-slow { animation: cloudDrift 34s linear infinite; }
+    .cloud-med { animation: cloudDrift 24s linear infinite; }
+
+    @keyframes twinkle {
+      0%, 100% { opacity: 0.35; transform: scale(0.9); }
+      50% { opacity: 1; transform: scale(1.25); }
+    }
+    .star-twinkle { animation: twinkle 2.4s ease-in-out infinite; }
+
+    @keyframes bounceWrong {
+      0%, 100% { transform: translate(0, 0) scale(1); }
+      20% { transform: translate(-12px, -8px) scale(1.06); }
+      45% { transform: translate(12px, 6px) scale(0.94); }
+      70% { transform: translate(-7px, -4px) scale(1.03); }
+    }
+    .shake-bounce {
+      animation: bounceWrong 0.45s ease-in-out;
+    }
+
+    @keyframes particleBurst {
+      0% { transform: translate(0, 0) scale(1); opacity: 1; }
+      100% { transform: translate(var(--dx), var(--dy)) scale(0.2); opacity: 0; }
+    }
+    .burst-particle {
+      position: absolute;
+      border-radius: 9999px;
+      pointer-events: none;
+      z-index: 60;
+      animation: particleBurst 0.65s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+
+    @keyframes confettiFall {
+      0% { transform: translateY(-20px) rotate(0deg); opacity: 1; }
+      100% { transform: translateY(108vh) rotate(620deg); opacity: 0; }
+    }
+    .confetti-piece {
+      position: fixed;
+      top: -12px;
+      z-index: 9500;
+      pointer-events: none;
+      animation: confettiFall 2s ease-in forwards;
+    }
+
+    @keyframes laserFlash {
+      0% { opacity: 1; stroke-width: 12; }
+      100% { opacity: 0; stroke-width: 2; }
+    }
+    .laser-beam-anim {
+      animation: laserFlash 0.36s ease-out forwards;
+    }
+
+    /* Objetos clicables en minijuegos */
+    .game-target {
+      position: absolute;
+      cursor: pointer;
+      will-change: transform;
+      transition: filter 0.15s ease;
+    }
+    .game-target:hover {
+      filter: brightness(1.15) drop-shadow(0 0 18px rgba(255, 255, 255, 0.75));
+    }
+
+    .svg-slice {
+      cursor: pointer;
+      transition: fill 0.18s ease, transform 0.18s ease, filter 0.18s ease;
+    }
+    .svg-slice:hover {
+      filter: brightness(1.18);
+    }
+
+    ::-webkit-scrollbar { width: 10px; height: 10px; }
+    ::-webkit-scrollbar-track { background: #0b1120; }
+    ::-webkit-scrollbar-thumb { background: #334155; border-radius: 9999px; }
+    ::-webkit-scrollbar-thumb:hover { background: #475569; }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col bg-[#0b1120] text-slate-100 antialiased">
+
+  <!-- PUNTERO VIRTUAL LUMINOSO PARA MODO AIR MOUSE (SUAVIZADO LERP) -->
+  <div id="air-mouse-cursor" aria-hidden="true">
+    <svg viewBox="0 0 68 68" class="w-full h-full drop-shadow-[0_0_14px_rgba(56,189,248,0.95)]">
+      <circle cx="34" cy="34" r="27" fill="rgba(56, 189, 248, 0.16)" stroke="#38bdf8" stroke-width="4" />
+      <circle cx="34" cy="34" r="16" fill="none" stroke="#fbbf24" stroke-width="2.5" stroke-dasharray="7 5" />
+      <line x1="34" y1="2" x2="34" y2="14" stroke="#ffffff" stroke-width="3.5" stroke-linecap="round" />
+      <line x1="34" y1="54" x2="34" y2="66" stroke="#ffffff" stroke-width="3.5" stroke-linecap="round" />
+      <line x1="2" y1="34" x2="14" y2="34" stroke="#ffffff" stroke-width="3.5" stroke-linecap="round" />
+      <line x1="54" y1="34" x2="66" y2="34" stroke="#ffffff" stroke-width="3.5" stroke-linecap="round" />
+      <circle cx="34" cy="34" r="5" fill="#fbbf24" stroke="#0f172a" stroke-width="1.5" />
+    </svg>
+  </div>
+
+  <!-- TOASTS DE NOTIFICACIÓN (SIN ALERT) -->
+  <div id="toast-container" class="fixed bottom-5 right-5 z-[9600] flex flex-col gap-3 pointer-events-none max-w-md w-full px-4"></div>
+
+  <!-- ===================================================================== -->
+  <!-- 1. BARRA SUPERIOR FIJA (FLUJO B - SIEMPRE VISIBLE)                    -->
+  <!-- ===================================================================== -->
+  <header class="sticky top-0 z-50 bg-[#0f172a]/95 backdrop-blur-md border-b-2 border-slate-700/90 shadow-2xl">
+    <div class="max-w-[1480px] mx-auto px-3 sm:px-5 py-2.5 flex flex-wrap items-center justify-between gap-2.5">
+
+      <!-- Logo FracciPlay (vuelve al Mapa de Mundos) -->
+      <button onclick="navigateTo('map')" class="fitts-btn px-3 py-1.5 rounded-2xl flex items-center gap-3 text-left bg-slate-900/70 border-2 border-slate-700 hover:border-cyan-400 cursor-pointer">
+        <div class="w-12 h-12 rounded-xl bg-gradient-to-br from-cyan-400 via-blue-500 to-fuchsia-500 flex items-center justify-center shadow-lg shadow-cyan-500/30 border-2 border-cyan-200/70 shrink-0">
+          <span class="font-display text-2xl font-bold text-white leading-none">½</span>
+        </div>
+        <div class="leading-tight">
+          <div class="font-display text-xl sm:text-2xl font-bold tracking-tight text-white">
+            Fracci<span class="text-cyan-400">Play</span>
+          </div>
+          <div class="text-[11px] sm:text-xs font-bold text-amber-300">
+            5.° Grado "A" — I.E. N.° 50152 El Carmen de Calca
+          </div>
+        </div>
+      </button>
+
+      <!-- Selector Rápido de Estudiante + Botón Ruleta -->
+      <div class="flex flex-wrap items-center gap-2">
+        <div class="flex items-center gap-2 bg-slate-800/95 border-2 border-amber-400/80 rounded-2xl px-3 py-1.5 min-h-[58px]">
+          <span id="header-avatar" class="text-3xl leading-none">🦊</span>
+          <div class="flex flex-col">
+            <span class="text-[10px] font-black uppercase tracking-wider text-amber-300">Turno Activo</span>
+            <select id="header-student-select" onchange="selectStudent(Number(this.value))"
+              class="bg-transparent text-white font-extrabold text-sm sm:text-base focus:outline-none cursor-pointer pr-2">
+              <!-- Opciones dinámicas -->
+            </select>
+          </div>
+        </div>
+
+        <button id="btn-roulette" onclick="runRoulette()"
+          class="fitts-btn px-4 py-2 rounded-2xl bg-gradient-to-r from-amber-400 to-orange-400 text-slate-950 font-black text-sm sm:text-base border-2 border-amber-200 flex items-center gap-2 cursor-pointer shadow-lg shadow-amber-500/20">
+          <span class="text-xl">🎲</span>
+          <span>Ruleta</span>
+        </button>
+      </div>
+
+      <!-- Controles HCI, Sonido y Panel Docente -->
+      <div class="flex flex-wrap items-center gap-2">
+        <!-- Modo Air Mouse (Suavizado) -->
+        <button id="btn-air-mouse" onclick="toggleAirMouse()"
+          class="fitts-btn px-3.5 py-2 rounded-2xl bg-slate-800 border-2 border-slate-600 flex items-center gap-2.5 cursor-pointer"
+          aria-pressed="false">
+          <span class="text-xl">🎯</span>
+          <div class="text-left leading-tight">
+            <div class="text-xs font-black text-white">Modo Air Mouse</div>
+            <div id="air-mouse-label" class="text-[11px] font-bold text-slate-400">Suavizado: OFF</div>
+          </div>
+          <div id="air-mouse-pill" class="w-10 h-5 rounded-full bg-slate-700 p-0.5 transition-colors flex items-center">
+            <div id="air-mouse-dot" class="w-4 h-4 rounded-full bg-slate-300 transition-transform"></div>
+          </div>
+        </button>
+
+        <!-- Interruptor de Sonido -->
+        <button id="btn-sound" onclick="toggleSound()"
+          class="fitts-btn px-3.5 py-2 rounded-2xl bg-slate-800 border-2 border-emerald-400/75 flex items-center gap-1.5 cursor-pointer"
+          title="Activar/Desactivar efectos arcade">
+          <span id="sound-icon" class="text-xl">🔊</span>
+          <span id="sound-text" class="text-xs font-black text-emerald-300 hidden sm:inline">Sonido</span>
+        </button>
+
+        <!-- Botón Panel Docente -->
+        <button id="btn-teacher-nav" onclick="navigateTo('teacher')"
+          class="fitts-btn px-4 py-2 rounded-2xl bg-violet-600 hover:bg-violet-500 text-white font-black text-sm sm:text-base border-2 border-violet-300 flex items-center gap-2 cursor-pointer shadow-lg shadow-violet-500/25">
+          <span class="text-xl">📊</span>
+          <span>Panel Docente</span>
+        </button>
+      </div>
+
+    </div>
+  </header>
+
+  <!-- ===================================================================== -->
+  <!-- CONTENEDOR PRINCIPAL DE VISTAS                                        -->
+  <!-- ===================================================================== -->
+  <main class="flex-1 max-w-[1480px] w-full mx-auto px-3 sm:px-6 py-5">
+
+    <!-- =================================================================== -->
+    <!-- 2. PANTALLA DE INICIO: MAPA DE MUNDOS                               -->
+    <!-- =================================================================== -->
+    <section id="view-map" class="space-y-6 animate-pop">
+      <!-- Banner de Bienvenida con Estado del Alumno -->
+      <div class="bg-gradient-to-r from-[#1e293b] via-[#172554] to-[#1e1b4b] border-2 border-cyan-400/40 rounded-3xl p-5 sm:p-7 shadow-2xl flex flex-wrap items-center justify-between gap-4">
+        <div class="space-y-1.5">
+          <span class="inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-extrabold uppercase tracking-wider bg-cyan-500/20 text-cyan-200 border border-cyan-400/40">
+            ✨ Plataforma Kinestésica de Operaciones con Fracciones
+          </span>
+          <h1 class="font-display text-3xl sm:text-4xl font-bold text-white">
+            ¡Hola, <span id="map-student-name" class="text-amber-300">Mateo</span>! Elige un Mundo para Aprender y Jugar
+          </h1>
+          <p class="text-slate-300 text-sm sm:text-base font-medium">
+            Primero veremos una cápsula visual de <strong>Khan Academy</strong> y luego pasaremos al <strong>Minijuego con Air Mouse</strong>.
+          </p>
+        </div>
+
+        <div class="flex items-center gap-3">
+          <div class="bg-slate-900/85 border-2 border-amber-400/60 rounded-2xl px-5 py-3 text-center">
+            <div class="text-xs font-extrabold uppercase text-amber-300">Estrellas Totales</div>
+            <div id="map-student-stars" class="font-display text-3xl font-bold text-white mt-0.5">⭐ 0</div>
+          </div>
+          <div class="bg-slate-900/85 border-2 border-emerald-400/60 rounded-2xl px-5 py-3 text-center">
+            <div class="text-xs font-extrabold uppercase text-emerald-300">Puntaje XP</div>
+            <div id="map-student-xp" class="font-display text-3xl font-bold text-emerald-300 mt-0.5">0 XP</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 3 Tarjetas Gigantes de Mundos (Ley de Fitts) -->
+      <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        <!-- MUNDO 1: CIELO DE GLOBOS -->
+        <button onclick="enterWorld('balloons')"
+          class="world-card text-left rounded-[2rem] overflow-hidden border-4 border-sky-400/80 bg-gradient-to-b from-sky-500/30 via-slate-800 to-slate-900 shadow-2xl flex flex-col justify-between cursor-pointer group">
+          <div class="p-6 space-y-4">
+            <div class="flex items-center justify-between">
+              <span class="px-3.5 py-1 rounded-full bg-sky-400/20 border border-sky-300/60 text-sky-200 font-black text-xs uppercase tracking-wider">
+                Mundo 1 · Bloque I
+              </span>
+              <span id="stars-world-balloons" class="text-xl font-black text-amber-300 bg-slate-900/80 px-3 py-1 rounded-xl border border-slate-700">☆☆☆</span>
+            </div>
+
+            <!-- Ilustración SVG -->
+            <div class="h-40 rounded-2xl bg-gradient-to-b from-sky-400 via-sky-300 to-emerald-200 relative overflow-hidden border-2 border-white/30 flex items-center justify-center">
+              <svg viewBox="0 0 320 140" class="w-full h-full">
+                <!-- Montañas Valle Sagrado -->
+                <polygon points="0,140 70,75 145,140" fill="#15803d" opacity="0.85" />
+                <polygon points="95,140 185,55 280,140" fill="#166534" />
+                <polygon points="210,140 285,82 320,140" fill="#15803d" opacity="0.9" />
+                <!-- Globos -->
+                <g transform="translate(85,46)">
+                  <ellipse cx="0" cy="0" rx="26" ry="31" fill="#ef4444" stroke="#fff" stroke-width="3"/>
+                  <text x="0" y="7" text-anchor="middle" fill="#fff" font-weight="900" font-size="18">+</text>
+                  <path d="M0,31 Q-5,44 2,54" stroke="#fff" stroke-width="2" fill="none"/>
+                </g>
+                <g transform="translate(165,36)">
+                  <ellipse cx="0" cy="0" rx="28" ry="33" fill="#f59e0b" stroke="#fff" stroke-width="3"/>
+                  <text x="0" y="6" text-anchor="middle" fill="#fff" font-weight="900" font-size="16">3/4</text>
+                  <path d="M0,33 Q5,46 -2,58" stroke="#fff" stroke-width="2" fill="none"/>
+                </g>
+                <g transform="translate(240,52)">
+                  <ellipse cx="0" cy="0" rx="24" ry="29" fill="#8b5cf6" stroke="#fff" stroke-width="3"/>
+                  <text x="0" y="7" text-anchor="middle" fill="#fff" font-weight="900" font-size="18">−</text>
+                  <path d="M0,29 Q-4,42 3,52" stroke="#fff" stroke-width="2" fill="none"/>
+                </g>
+              </svg>
+            </div>
+
+            <div>
+              <h2 class="font-display text-3xl font-bold text-white group-hover:text-sky-300 transition-colors">
+                🎈 Cielo de Globos
+              </h2>
+              <p class="text-sky-200 font-bold text-base mt-1">Adición y Sustracción de Fracciones</p>
+              <p class="text-slate-300 text-sm mt-2 leading-relaxed">
+                Fracciones homogéneas y heterogéneas. Apunta en el aire y revienta el globo con el resultado correcto sobre el cielo del Valle Sagrado.
+              </p>
+            </div>
+          </div>
+
+          <div class="p-4 bg-sky-500/20 border-t border-sky-400/40 flex items-center justify-between">
+            <span class="text-sm font-extrabold text-sky-200">🎬 3 Videos + Minijuego</span>
+            <span class="px-4 py-2 rounded-xl bg-sky-400 text-slate-950 font-black text-base">Entrar →</span>
+          </div>
+        </button>
+
+        <!-- MUNDO 2: DEFENSA ESPACIAL -->
+        <button onclick="enterWorld('space')"
+          class="world-card text-left rounded-[2rem] overflow-hidden border-4 border-violet-400/80 bg-gradient-to-b from-violet-600/30 via-slate-800 to-slate-900 shadow-2xl flex flex-col justify-between cursor-pointer group">
+          <div class="p-6 space-y-4">
+            <div class="flex items-center justify-between">
+              <span class="px-3.5 py-1 rounded-full bg-violet-400/20 border border-violet-300/60 text-violet-200 font-black text-xs uppercase tracking-wider">
+                Mundo 2 · Bloques II y III
+              </span>
+              <span id="stars-world-space" class="text-xl font-black text-amber-300 bg-slate-900/80 px-3 py-1 rounded-xl border border-slate-700">☆☆☆</span>
+            </div>
+
+            <!-- Ilustración SVG -->
+            <div class="h-40 rounded-2xl bg-gradient-to-b from-[#090d24] via-[#1e1b4b] to-[#312e81] relative overflow-hidden border-2 border-violet-300/30 flex items-center justify-center">
+              <svg viewBox="0 0 320 140" class="w-full h-full">
+                <circle cx="30" cy="25" r="2" fill="#fff"/>
+                <circle cx="95" cy="18" r="2.5" fill="#fde047"/>
+                <circle cx="275" cy="28" r="2" fill="#38bdf8"/>
+                <circle cx="215" cy="15" r="2" fill="#fff"/>
+                <!-- Rayo láser -->
+                <line x1="160" y1="125" x2="220" y2="48" stroke="#38bdf8" stroke-width="5" stroke-linecap="round"/>
+                <!-- Meteoritos -->
+                <g transform="translate(95,48)">
+                  <circle cx="0" cy="0" r="24" fill="#f97316" stroke="#fde047" stroke-width="3"/>
+                  <text x="0" y="6" text-anchor="middle" fill="#fff" font-weight="900" font-size="18">×</text>
+                </g>
+                <g transform="translate(220,46)">
+                  <circle cx="0" cy="0" r="26" fill="#ec4899" stroke="#fbcfe8" stroke-width="3"/>
+                  <text x="0" y="6" text-anchor="middle" fill="#fff" font-weight="900" font-size="18">÷</text>
+                </g>
+                <!-- Torreta -->
+                <rect x="136" y="114" width="48" height="22" rx="8" fill="#38bdf8" stroke="#e0f2fe" stroke-width="2.5"/>
+                <circle cx="160" cy="114" r="12" fill="#fbbf24"/>
+              </svg>
+            </div>
+
+            <div>
+              <h2 class="font-display text-3xl font-bold text-white group-hover:text-violet-300 transition-colors">
+                🚀 Defensa Espacial
+              </h2>
+              <p class="text-violet-200 font-bold text-base mt-1">Multiplicación y División de Fracciones</p>
+              <p class="text-slate-300 text-sm mt-2 leading-relaxed">
+                Protege la estación espacial. Apunta la mira láser del Air Mouse y destruye el meteorito que lleva el producto o cociente correcto.
+              </p>
+            </div>
+          </div>
+
+          <div class="p-4 bg-violet-500/20 border-t border-violet-400/40 flex items-center justify-between">
+            <span class="text-sm font-extrabold text-violet-200">🎬 3 Videos + Minijuego</span>
+            <span class="px-4 py-2 rounded-xl bg-violet-400 text-slate-950 font-black text-base">Entrar →</span>
+          </div>
+        </button>
+
+        <!-- MUNDO 3: MERCADO Y PIZZERÍA DE CALCA -->
+        <button onclick="enterWorld('market')"
+          class="world-card text-left rounded-[2rem] overflow-hidden border-4 border-amber-400/80 bg-gradient-to-b from-amber-500/25 via-slate-800 to-slate-900 shadow-2xl flex flex-col justify-between cursor-pointer group">
+          <div class="p-6 space-y-4">
+            <div class="flex items-center justify-between">
+              <span class="px-3.5 py-1 rounded-full bg-amber-400/20 border border-amber-300/60 text-amber-200 font-black text-xs uppercase tracking-wider">
+                Mundo 3 · Bloque IV (Duval)
+              </span>
+              <span id="stars-world-market" class="text-xl font-black text-amber-300 bg-slate-900/80 px-3 py-1 rounded-xl border border-slate-700">☆☆☆</span>
+            </div>
+
+            <!-- Ilustración SVG -->
+            <div class="h-40 rounded-2xl bg-gradient-to-b from-amber-900/80 via-orange-900/70 to-amber-950 relative overflow-hidden border-2 border-amber-300/30 flex items-center justify-center">
+              <svg viewBox="0 0 320 140" class="w-full h-full">
+                <!-- Pizza -->
+                <g transform="translate(105,72)">
+                  <circle cx="0" cy="0" r="44" fill="#d97706" stroke="#fef3c7" stroke-width="3"/>
+                  <path d="M0,0 L0,-38 A38,38 0 0,1 38,0 Z" fill="#facc15" stroke="#fff" stroke-width="2"/>
+                  <path d="M0,0 L38,0 A38,38 0 0,1 0,38 Z" fill="#facc15" stroke="#fff" stroke-width="2"/>
+                  <path d="M0,0 L0,38 A38,38 0 0,1 -38,0 Z" fill="#facc15" stroke="#fff" stroke-width="2"/>
+                  <path d="M0,0 L-38,0 A38,38 0 0,1 0,-38 Z" fill="#451a03" stroke="#fff" stroke-width="2"/>
+                  <circle cx="14" cy="-14" r="5" fill="#dc2626"/>
+                  <circle cx="14" cy="14" r="5" fill="#dc2626"/>
+                  <circle cx="-14" cy="14" r="5" fill="#dc2626"/>
+                </g>
+                <!-- Jarra de chicha morada -->
+                <g transform="translate(205,28)">
+                  <rect x="0" y="8" width="52" height="78" rx="10" fill="#1e293b" stroke="#f8fafc" stroke-width="3"/>
+                  <rect x="4" y="34" width="44" height="48" rx="6" fill="#9333ea"/>
+                  <path d="M52,22 C70,22 70,62 52,62" fill="none" stroke="#f8fafc" stroke-width="4"/>
+                  <line x1="8" y1="28" x2="24" y2="28" stroke="#fde047" stroke-width="2"/>
+                  <line x1="8" y1="48" x2="24" y2="48" stroke="#fde047" stroke-width="2"/>
+                  <line x1="8" y1="68" x2="24" y2="68" stroke="#fde047" stroke-width="2"/>
+                </g>
+              </svg>
+            </div>
+
+            <div>
+              <h2 class="font-display text-3xl font-bold text-white group-hover:text-amber-300 transition-colors">
+                🍕 Mercado y Pizzería de Calca
+              </h2>
+              <p class="text-amber-200 font-bold text-base mt-1">Registro Semiótico y Visual</p>
+              <p class="text-slate-300 text-sm mt-2 leading-relaxed">
+                Sombrea pizzas, barras y jarras de chicha morada. Domina equivalencias y recompón la unidad tocando directamente cada porción.
+              </p>
+            </div>
+          </div>
+
+          <div class="p-4 bg-amber-500/20 border-t border-amber-400/40 flex items-center justify-between">
+            <span class="text-sm font-extrabold text-amber-200">🎬 2 Videos + Minijuego</span>
+            <span class="px-4 py-2 rounded-xl bg-amber-400 text-slate-950 font-black text-base">Entrar →</span>
+          </div>
+        </button>
+      </div>
+    </section>
+
+    <!-- =================================================================== -->
+    <!-- 3. MOMENTO 1: CONCEPTUALIZACIÓN AUDIOVISUAL (KHAN ACADEMY + CACHÉ)  -->
+    <!-- =================================================================== -->
+    <section id="view-lesson" class="hidden space-y-5 animate-pop">
+      <!-- Encabezado y Volver -->
+      <div class="bg-[#1e293b] border-2 border-slate-700 rounded-3xl p-4 sm:p-5 flex flex-wrap items-center justify-between gap-3">
+        <div class="flex items-center gap-3">
+          <button onclick="navigateTo('map')" class="fitts-btn px-4 rounded-2xl bg-slate-800 hover:bg-slate-700 border-2 border-slate-600 text-white font-black cursor-pointer">
+            ← Mapa
+          </button>
+          <div>
+            <span class="text-xs font-black uppercase tracking-wider text-cyan-300">Momento 1 · Conceptualización Audiovisual (Khan Academy)</span>
+            <h2 id="lesson-world-title" class="font-display text-2xl sm:text-3xl font-bold text-white">🎈 Cielo de Globos</h2>
+          </div>
+        </div>
+
+        <!-- Interruptor Modo Caché Local (Sin Internet) -->
+        <button id="btn-offline-cache" onclick="toggleOfflineCache()"
+          class="fitts-btn px-4 py-2 rounded-2xl bg-slate-900 border-2 border-slate-600 flex items-center gap-3 cursor-pointer">
+          <span class="text-2xl">💾</span>
+          <div class="text-left leading-tight">
+            <div class="text-xs font-black uppercase text-white">Modo Caché Local (Sin Internet)</div>
+            <div id="offline-cache-status" class="text-xs font-bold text-slate-400">YouTube en Línea Activo</div>
+          </div>
+          <div id="offline-pill" class="w-11 h-6 rounded-full bg-slate-700 p-0.5 flex items-center transition-colors">
+            <div id="offline-dot" class="w-5 h-5 rounded-full bg-slate-300 transition-transform"></div>
+          </div>
+        </button>
+      </div>
+
+      <!-- Pestañas de Videos del Mundo -->
+      <div id="lesson-video-tabs" class="flex flex-wrap gap-2.5">
+        <!-- Generado dinámicamente -->
+      </div>
+
+      <!-- Visor Multimedia (YouTube Embed o Caché Local SVG) -->
+      <div class="bg-[#1e293b] border-2 border-cyan-500/50 rounded-3xl overflow-hidden shadow-2xl">
+        <!-- Contenedor YouTube Online -->
+        <div id="lesson-youtube-wrapper" class="relative w-full aspect-video max-h-[480px] bg-black">
+          <iframe id="lesson-youtube-iframe" class="w-full h-full" src="" title="Video-lección Khan Academy"
+            frameborder="0" referrerpolicy="strict-origin-when-cross-origin" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe>
+          <div id="lesson-file-warning" class="hidden h-full p-6 flex items-center justify-center text-center" role="alert">
+            <p class="max-w-xl text-lg font-bold text-amber-100">Para reproducir el video aquí, abre el aplicativo con <strong>Iniciar-FracciPlay.bat</strong> en lugar de abrir index.html directamente. También puedes usar el Modo Caché Local.</p>
+          </div>
+        </div>
+
+        <!-- Contenedor Caché Local Offline (Lección Interactiva SVG Paso a Paso) -->
+        <div id="lesson-offline-wrapper" class="hidden p-5 sm:p-8 bg-gradient-to-b from-[#0b1325] to-[#13203d] min-h-[380px] flex flex-col justify-between gap-5">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <span class="px-3.5 py-1 rounded-full bg-emerald-500/20 border border-emerald-400/50 text-emerald-300 text-xs font-black uppercase">
+              💾 Reproduciendo desde Caché Local (Offline)
+            </span>
+            <span id="offline-step-badge" class="px-3.5 py-1 rounded-xl bg-cyan-500/20 border border-cyan-400/50 text-cyan-200 font-black text-sm">
+              Paso 1 de 3
+            </span>
+          </div>
+
+          <div id="offline-svg-stage" class="flex-1 flex flex-col items-center justify-center gap-4 py-2">
+            <!-- Escena SVG paso a paso -->
+          </div>
+
+          <div class="bg-slate-900/95 border-2 border-amber-400/60 rounded-2xl p-4 text-center">
+            <p id="offline-step-text" class="text-lg sm:text-xl font-bold text-amber-100"></p>
+          </div>
+
+          <div class="flex flex-wrap items-center justify-center gap-3">
+            <button onclick="prevOfflineStep()" class="fitts-btn px-5 rounded-2xl bg-slate-800 border-2 border-slate-600 text-white font-black cursor-pointer">⏮ Paso Anterior</button>
+            <button id="btn-offline-play" onclick="toggleOfflinePlay()" class="fitts-btn px-6 rounded-2xl bg-cyan-400 text-slate-950 font-black border-2 border-cyan-200 cursor-pointer">▶ Auto-Reproducir</button>
+            <button onclick="nextOfflineStep()" class="fitts-btn px-5 rounded-2xl bg-slate-800 border-2 border-slate-600 text-white font-black cursor-pointer">Siguiente Paso ⏭</button>
+          </div>
+        </div>
+
+        <!-- Pie del Visor: Selector de Nivel + Botón Gigante "¡Entendido, a jugar! 🚀" -->
+        <div class="p-4 sm:p-6 bg-slate-900/95 border-t border-slate-700 flex flex-wrap items-center justify-between gap-4">
+          <div class="space-y-1.5">
+            <div class="text-xs font-black uppercase tracking-wider text-slate-400">Elige la dificultad de la ronda:</div>
+            <div class="flex flex-wrap gap-2">
+              <button onclick="selectDifficulty(1)" id="diff-btn-1" class="fitts-btn px-4 py-2 rounded-2xl font-black text-sm sm:text-base border-2 cursor-pointer">🥉 Nivel 1 Básico</button>
+              <button onclick="selectDifficulty(2)" id="diff-btn-2" class="fitts-btn px-4 py-2 rounded-2xl font-black text-sm sm:text-base border-2 cursor-pointer">🥈 Nivel 2 Intermedio</button>
+              <button onclick="selectDifficulty(3)" id="diff-btn-3" class="fitts-btn px-4 py-2 rounded-2xl font-black text-sm sm:text-base border-2 cursor-pointer">🥇 Nivel 3 Avanzado</button>
+            </div>
+          </div>
+
+          <button onclick="startMinigameFromLesson()"
+            class="fitts-btn px-8 py-4 rounded-3xl bg-gradient-to-r from-emerald-400 via-teal-400 to-cyan-400 text-slate-950 font-display font-bold text-xl sm:text-2xl border-4 border-emerald-200 shadow-xl shadow-emerald-500/30 cursor-pointer">
+            ¡Entendido, a jugar! 🚀
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- =================================================================== -->
+    <!-- 4. MOMENTO 2: MINIJUEGOS KINESTÉSICOS                               -->
+    <!-- =================================================================== -->
+    <section id="view-game" class="hidden space-y-4 animate-pop">
+      <!-- HUD Superior del Minijuego -->
+      <div class="bg-[#1e293b] border-2 border-slate-700 rounded-3xl px-4 py-3 flex flex-wrap items-center justify-between gap-3 shadow-xl">
+        <div class="flex items-center gap-2.5">
+          <button onclick="exitGameToLesson()" class="fitts-btn px-4 rounded-2xl bg-slate-800 hover:bg-slate-700 border-2 border-slate-600 text-white font-black text-sm cursor-pointer">
+            🎬 Video
+          </button>
+          <div>
+            <div id="game-hud-world" class="font-display text-lg sm:text-xl font-bold text-white leading-tight">🎈 Cielo de Globos</div>
+            <div id="game-hud-level" class="text-xs font-extrabold text-cyan-300">Nivel 1 Básico · Reto 1 de 4</div>
+          </div>
+        </div>
+
+        <!-- Barra de progreso de la ronda (4 retos) -->
+        <div class="flex items-center gap-2" id="game-round-dots">
+          <!-- 4 círculos de progreso -->
+        </div>
+
+        <!-- Puntaje y Racha de la Ronda -->
+        <div class="flex items-center gap-2.5">
+          <div class="bg-slate-900 border border-slate-700 rounded-2xl px-3.5 py-1.5 text-center">
+            <div class="text-[10px] font-black uppercase text-slate-400">Racha</div>
+            <div id="game-hud-streak" class="text-lg font-black text-amber-400">🔥 0</div>
+          </div>
+          <div class="bg-slate-900 border border-slate-700 rounded-2xl px-3.5 py-1.5 text-center">
+            <div class="text-[10px] font-black uppercase text-slate-400">XP Ronda</div>
+            <div id="game-hud-xp" class="text-lg font-black text-emerald-400">+0</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- CARTEL DEL RETO ACTUAL -->
+      <div id="game-prompt-bar" class="bg-slate-900/95 border-2 border-amber-400/70 rounded-3xl px-5 py-3.5 flex flex-wrap items-center justify-center gap-4 text-center shadow-lg">
+        <!-- Renderizado dinámicamente -->
+      </div>
+
+      <!-- ESCENARIO INTERACTIVO DEL MINIJUEGO -->
+      <div id="game-arena" onclick="registerArenaClick(event)"
+        class="relative w-full h-[470px] sm:h-[520px] rounded-[2rem] overflow-hidden border-4 border-slate-700 shadow-2xl">
+        <!-- Fondo y elementos del minijuego 1, 2 o 3 -->
+      </div>
+
+      <!-- OVERLAY DE PISTA VISUAL (REINTENTO GUIADO) -->
+      <div id="guided-hint-modal" class="hidden fixed inset-0 z-[9100] bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-[#1e293b] border-4 border-amber-400 rounded-[2rem] max-w-2xl w-full p-6 sm:p-7 shadow-2xl animate-pop space-y-5">
+          <div class="flex items-center gap-4">
+            <div class="w-16 h-16 rounded-2xl bg-amber-400/20 border-2 border-amber-300 flex items-center justify-center text-4xl shrink-0">💡</div>
+            <div>
+              <span class="text-xs font-black uppercase tracking-wider text-amber-300">Reintento Guiado · Pista Visual</span>
+              <h3 id="hint-title" class="font-display text-2xl sm:text-3xl font-bold text-white">¡Casi! Revisemos juntos</h3>
+            </div>
+          </div>
+
+          <p id="hint-message" class="text-base sm:text-xl font-semibold text-slate-100 leading-relaxed"></p>
+
+          <div id="hint-visual" class="bg-slate-900/90 border-2 border-slate-700 rounded-2xl p-4 flex flex-wrap items-center justify-center gap-4">
+            <!-- Barras SVG de apoyo -->
+          </div>
+
+          <div class="flex justify-end">
+            <button onclick="closeGuidedHint()"
+              class="fitts-btn px-8 py-3.5 rounded-2xl bg-amber-400 hover:bg-amber-300 text-slate-950 font-display font-bold text-xl border-2 border-amber-200 cursor-pointer">
+              ↺ Intentar de nuevo
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- PANTALLA DE CELEBRACIÓN AL COMPLETAR LA RONDA DE 4 RETOS -->
+      <div id="round-summary-modal" class="hidden fixed inset-0 z-[9200] bg-slate-950/85 backdrop-blur-md flex items-center justify-center p-4">
+        <div class="bg-gradient-to-b from-[#1e293b] to-[#0f172a] border-4 border-emerald-400 rounded-[2.2rem] max-w-2xl w-full p-6 sm:p-8 shadow-2xl animate-pop text-center space-y-6">
+          <div class="space-y-2">
+            <div id="summary-stars" class="text-5xl sm:text-6xl tracking-widest">⭐⭐⭐</div>
+            <h3 id="summary-title" class="font-display text-3xl sm:text-4xl font-bold text-white">¡Ronda Completada!</h3>
+            <p id="summary-student" class="text-lg font-bold text-cyan-300">🦊 Mateo Quispe</p>
+          </div>
+
+          <div class="grid grid-cols-3 gap-3">
+            <div class="bg-slate-900/90 border-2 border-emerald-500/50 rounded-2xl p-3.5">
+              <div class="text-xs font-black uppercase text-emerald-300">Puntos Ganados</div>
+              <div id="summary-xp" class="font-display text-2xl sm:text-3xl font-bold text-white mt-1">+400</div>
+            </div>
+            <div class="bg-slate-900/90 border-2 border-cyan-500/50 rounded-2xl p-3.5">
+              <div class="text-xs font-black uppercase text-cyan-300">Precisión</div>
+              <div id="summary-acc" class="font-display text-2xl sm:text-3xl font-bold text-white mt-1">100%</div>
+            </div>
+            <div class="bg-slate-900/90 border-2 border-amber-500/50 rounded-2xl p-3.5">
+              <div class="text-xs font-black uppercase text-amber-300">Tiempo Prom.</div>
+              <div id="summary-time" class="font-display text-2xl sm:text-3xl font-bold text-white mt-1">3.4s</div>
+            </div>
+          </div>
+
+          <div class="flex flex-wrap items-center justify-center gap-3.5 pt-2">
+            <button onclick="nextStudentFromSummary()"
+              class="fitts-btn px-6 py-3.5 rounded-2xl bg-gradient-to-r from-amber-400 to-orange-400 text-slate-950 font-black text-lg border-2 border-amber-200 cursor-pointer">
+              🎲 Siguiente Estudiante
+            </button>
+            <button onclick="backToMapFromSummary()"
+              class="fitts-btn px-6 py-3.5 rounded-2xl bg-cyan-400 hover:bg-cyan-300 text-slate-950 font-black text-lg border-2 border-cyan-100 cursor-pointer">
+              🗺️ Volver al Mapa
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- =================================================================== -->
+    <!-- 5. PANEL DOCENTE Y TELEMETRÍA (MATRIZ DE OPERACIONALIZACIÓN)        -->
+    <!-- =================================================================== -->
+    <section id="view-teacher" class="hidden space-y-6 animate-pop">
+      <!-- Encabezado del Panel Docente -->
+      <div class="bg-[#1e293b] border-2 border-violet-500/50 rounded-3xl p-5 flex flex-wrap items-center justify-between gap-4 shadow-xl">
+        <div class="flex items-center gap-3">
+          <button onclick="navigateTo('map')" class="fitts-btn px-4 rounded-2xl bg-slate-800 hover:bg-slate-700 border-2 border-slate-600 text-white font-black cursor-pointer">
+            ← Mapa
+          </button>
+          <div>
+            <span class="text-xs font-black uppercase tracking-wider text-violet-300">Gestión de Aula y Telemetría · 5.° Grado "A"</span>
+            <h2 class="font-display text-2xl sm:text-3xl font-bold text-white">📊 Panel Docente y Métricas HCI</h2>
+          </div>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2.5">
+          <button onclick="exportCSV()"
+            class="fitts-btn px-5 py-2.5 rounded-2xl bg-emerald-400 hover:bg-emerald-300 text-slate-950 font-black text-base border-2 border-emerald-200 flex items-center gap-2 cursor-pointer">
+            <span>📥</span>
+            <span>Exportar Reporte CSV</span>
+          </button>
+          <button onclick="openResetConfirm()"
+            class="fitts-btn px-4 py-2.5 rounded-2xl bg-rose-500/20 hover:bg-rose-500/35 text-rose-200 font-black text-sm border-2 border-rose-400/60 cursor-pointer">
+            🔄 Reiniciar Demo
+          </button>
+        </div>
+      </div>
+
+      <!-- 4 KPIs EN VIVO (ALINEADOS A LA MATRIZ DE OPERACIONALIZACIÓN) -->
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        <div class="bg-[#1e293b] border-2 border-cyan-500/50 rounded-3xl p-5 shadow-lg">
+          <div class="text-xs font-black uppercase tracking-wider text-cyan-300">1. Tasa de Clics Efectivos (HCI)</div>
+          <div id="kpi-hci-clicks" class="font-display text-4xl font-bold text-white mt-2">0%</div>
+          <div id="kpi-hci-clicks-sub" class="text-xs font-semibold text-slate-400 mt-1">Precisión del puntero Air Mouse</div>
+        </div>
+
+        <div class="bg-[#1e293b] border-2 border-amber-500/50 rounded-3xl p-5 shadow-lg">
+          <div class="text-xs font-black uppercase tracking-wider text-amber-300">2. Tiempo Promedio Selección</div>
+          <div id="kpi-avg-time" class="font-display text-4xl font-bold text-white mt-2">0.0 s</div>
+          <div class="text-xs font-semibold text-slate-400 mt-1">Eficiencia motriz por reto</div>
+        </div>
+
+        <div class="bg-[#1e293b] border-2 border-rose-500/50 rounded-3xl p-5 shadow-lg">
+          <div class="text-xs font-black uppercase tracking-wider text-rose-300">3. Reintentos tras Error</div>
+          <div id="kpi-retries" class="font-display text-4xl font-bold text-white mt-2">0</div>
+          <div class="text-xs font-semibold text-slate-400 mt-1">Persistencia con pista guiada</div>
+        </div>
+
+        <div class="bg-[#1e293b] border-2 border-emerald-500/50 rounded-3xl p-5 shadow-lg">
+          <div class="text-xs font-black uppercase tracking-wider text-emerald-300">4. Videolecciones Vistas</div>
+          <div id="kpi-videos-pct" class="font-display text-4xl font-bold text-white mt-2">0%</div>
+          <div id="kpi-videos-sub" class="text-xs font-semibold text-slate-400 mt-1">Cobertura audiovisual (8 videos)</div>
+        </div>
+      </div>
+
+      <!-- GRÁFICO DE BARRAS DE DOMINIO GRUPAL POR BLOQUE -->
+      <div class="bg-[#1e293b] border-2 border-slate-700 rounded-3xl p-5 sm:p-6 shadow-xl space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h3 class="font-display text-2xl font-bold text-white">Dominio Grupal por Bloque Curricular</h3>
+            <p class="text-sm text-slate-400">Porcentaje de aciertos acumulados en tiempo real en los 3 mundos.</p>
+          </div>
+          <span class="px-3 py-1 rounded-xl bg-slate-900 border border-slate-700 text-xs font-extrabold text-cyan-300">
+            Sincronizado en localStorage
+          </span>
+        </div>
+        <div id="teacher-domain-bars" class="space-y-4">
+          <!-- Barras dinámicas -->
+        </div>
+      </div>
+
+      <!-- NÓMINA DE ESTUDIANTES (CRUD COMPLETO + DAR TURNO EN 1 CLIC) -->
+      <div class="bg-[#1e293b] border-2 border-slate-700 rounded-3xl overflow-hidden shadow-xl">
+        <div class="p-5 border-b border-slate-700 flex flex-wrap items-center justify-between gap-4">
+          <div>
+            <h3 class="font-display text-2xl font-bold text-white">Nómina de Estudiantes — 5.° Grado "A"</h3>
+            <p class="text-sm text-slate-400">Asigna turnos con 1 clic, agrega nuevos alumnos o edita sus datos.</p>
+          </div>
+          <button onclick="runRoulette()" class="fitts-btn px-5 py-2.5 rounded-2xl bg-amber-400 text-slate-950 font-black text-sm border-2 border-amber-200 cursor-pointer">
+            🎲 Sortear Turno al Azar
+          </button>
+        </div>
+
+        <!-- Formulario Agregar / Editar Estudiante -->
+        <form id="student-crud-form" onsubmit="saveStudentForm(event)" class="p-5 bg-slate-900/70 border-b border-slate-700 flex flex-wrap items-end gap-3">
+          <input type="hidden" id="crud-student-id" value="" />
+          <div class="flex-1 min-w-[220px]">
+            <label for="crud-student-name" class="block text-xs font-black uppercase text-slate-300 mb-1">Nombre y Apellido</label>
+            <input id="crud-student-name" type="text" required placeholder="Ej. Gabriel Quispe Mamani"
+              class="w-full h-[54px] px-4 rounded-2xl bg-slate-800 border-2 border-slate-600 focus:border-cyan-400 focus:outline-none text-white font-bold" />
+          </div>
+          <div class="w-40">
+            <label for="crud-student-avatar" class="block text-xs font-black uppercase text-slate-300 mb-1">Avatar</label>
+            <select id="crud-student-avatar"
+              class="w-full h-[54px] px-3 rounded-2xl bg-slate-800 border-2 border-slate-600 focus:border-cyan-400 focus:outline-none text-xl font-bold text-white cursor-pointer">
+              <option value="🦊">🦊 Zorro</option>
+              <option value="🦉">🦉 Búho</option>
+              <option value="🦖">🦖 Dino</option>
+              <option value="🦋">🦋 Mariposa</option>
+              <option value="🚀">🚀 Cohete</option>
+              <option value="🐬">🐬 Delfín</option>
+              <option value="🦁">🦁 León</option>
+              <option value="🌟">🌟 Estrella</option>
+              <option value="🐼">🐼 Panda</option>
+              <option value="🦅">🦅 Cóndor</option>
+              <option value="🦙">🦙 Llama</option>
+              <option value="🐝">🐝 Abeja</option>
+            </select>
+          </div>
+          <button id="crud-submit-btn" type="submit"
+            class="fitts-btn px-6 rounded-2xl bg-cyan-400 hover:bg-cyan-300 text-slate-950 font-black text-base border-2 border-cyan-100 cursor-pointer">
+            ➕ Agregar Alumno
+          </button>
+          <button id="crud-cancel-btn" type="button" onclick="cancelEditStudent()"
+            class="hidden fitts-btn px-4 rounded-2xl bg-slate-700 text-white font-bold text-sm border-2 border-slate-500 cursor-pointer">
+            Cancelar
+          </button>
+        </form>
+
+        <!-- Tabla de Estudiantes -->
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse">
+            <thead>
+              <tr class="bg-slate-900/90 text-slate-300 text-xs uppercase tracking-wider border-b border-slate-700">
+                <th class="py-3.5 px-4 font-black">N.°</th>
+                <th class="py-3.5 px-4 font-black">Estudiante</th>
+                <th class="py-3.5 px-4 font-black text-center">Estrellas</th>
+                <th class="py-3.5 px-4 font-black text-center">XP</th>
+                <th class="py-3.5 px-4 font-black text-center">Aciertos / Reintentos</th>
+                <th class="py-3.5 px-4 font-black text-center">Precisión</th>
+                <th class="py-3.5 px-4 font-black text-right">Acciones</th>
+              </tr>
+            </thead>
+            <tbody id="teacher-students-tbody" class="divide-y divide-slate-700/70 text-sm font-semibold">
+              <!-- Filas dinámicas -->
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- MODAL DE CONFIRMACIÓN PERSONALIZADO (REEMPLAZA CONFIRM()) -->
+  <div id="confirm-modal" class="hidden fixed inset-0 z-[9700] bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-[#1e293b] border-2 border-rose-400 rounded-3xl max-w-md w-full p-6 shadow-2xl animate-pop space-y-5">
+      <h3 id="confirm-modal-title" class="font-display text-2xl font-bold text-white">Confirmar acción</h3>
+      <p id="confirm-modal-msg" class="text-slate-300 text-base"></p>
+      <div class="flex justify-end gap-3">
+        <button onclick="closeConfirmModal()" class="fitts-btn px-5 rounded-2xl bg-slate-700 text-white font-bold border-2 border-slate-500 cursor-pointer">Cancelar</button>
+        <button id="confirm-modal-ok" class="fitts-btn px-5 rounded-2xl bg-rose-500 hover:bg-rose-400 text-white font-black border-2 border-rose-300 cursor-pointer">Confirmar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- PIE DE PÁGINA -->
+  <footer class="border-t border-slate-800 py-3 px-4 text-center text-xs text-slate-400 bg-[#080d1a]">
+    <strong class="text-slate-200">FracciPlay</strong> · Prototipo Funcional de Tesis (EPIS - Universidad Andina del Cusco) · I.E. N.° 50152 "El Carmen" de Calca
+  </footer>
+
+  <!-- ======================================================================= -->
+  <!-- MOTOR JAVASCRIPT COMPLETO (AUDIO, LERP AIR MOUSE, 3 MINIJUEGOS, CRUD)   -->
+  <!-- ======================================================================= -->
+  <script>
+    /* =========================================================================
+       1. MOTOR DE SONIDO ARCADE SINTETIZADO (WEB AUDIO API)
+       ========================================================================= */
+    const SoundFX = (() => {
+      let ctx = null;
+      let enabled = true;
+
+      function getCtx() {
+        if (!ctx) {
+          const AC = window.AudioContext || window.webkitAudioContext;
+          if (AC) ctx = new AC();
+        }
+        if (ctx && ctx.state === 'suspended') ctx.resume().catch(() => {});
+        return ctx;
+      }
+
+      function tone(freq, dur, type = 'sine', vol = 0.14, delay = 0, endFreq = null) {
+        if (!enabled) return;
+        const c = getCtx();
+        if (!c) return;
+        try {
+          const osc = c.createOscillator();
+          const gain = c.createGain();
+          const t0 = c.currentTime + delay;
+          osc.type = type;
+          osc.frequency.setValueAtTime(freq, t0);
+          if (endFreq !== null) {
+            osc.frequency.exponentialRampToValueAtTime(Math.max(40, endFreq), t0 + dur);
+          }
+          gain.gain.setValueAtTime(0.001, t0);
+          gain.gain.exponentialRampToValueAtTime(vol, t0 + 0.015);
+          gain.gain.exponentialRampToValueAtTime(0.001, t0 + dur);
+          osc.connect(gain);
+          gain.connect(c.destination);
+          osc.start(t0);
+          osc.stop(t0 + dur + 0.02);
+        } catch (e) {}
+      }
+
+      return {
+        isEnabled: () => enabled,
+        toggle() {
+          enabled = !enabled;
+          if (enabled) this.click();
+          return enabled;
+        },
+        click() { tone(580, 0.06, 'triangle', 0.11); },
+        tick() { tone(760, 0.04, 'sine', 0.09); },
+        pop() {
+          tone(360, 0.11, 'sine', 0.2, 0, 920);
+          tone(680, 0.09, 'triangle', 0.14, 0.05, 1180);
+        },
+        laser() {
+          tone(1100, 0.16, 'sawtooth', 0.12, 0, 180);
+          tone(640, 0.12, 'square', 0.08, 0.04, 140);
+        },
+        success() {
+          tone(523.25, 0.12, 'triangle', 0.16, 0);
+          tone(659.25, 0.12, 'triangle', 0.16, 0.09);
+          tone(783.99, 0.15, 'triangle', 0.17, 0.18);
+          tone(1046.5, 0.28, 'sine', 0.18, 0.27);
+        },
+        hint() {
+          tone(310, 0.16, 'sawtooth', 0.09, 0, 240);
+          tone(230, 0.24, 'triangle', 0.11, 0.14, 185);
+        },
+        celebrate() {
+          [523, 659, 784, 1046, 784, 1046].forEach((f, i) => {
+            tone(f, i === 5 ? 0.35 : 0.13, 'triangle', 0.16, i * 0.09);
+          });
+        }
+      };
+    })();
+
+    /* =========================================================================
+       2. CONFIGURACIÓN DE MUNDOS, VIDEOS KHAN ACADEMY Y CACHÉ OFFLINE SVG
+       ========================================================================= */
+    const STORAGE_KEY = 'fracciplay_calca_v2';
+
+    const WORLDS = {
+      balloons: {
+        id: 'balloons',
+        title: '🎈 Cielo de Globos',
+        subtitle: 'Adición y Sustracción de Fracciones',
+        blockName: 'Adición y Sustracción',
+        barColor: '#38bdf8',
+        videos: [
+          { id: 'v1', title: 'Introducción a la suma con denominadores diferentes', url: 'https://www.youtube.com/embed/ak2dHVD4uVs' },
+          { id: 'v2', title: 'Sumando visualmente fracciones', url: 'https://www.youtube.com/embed/hmtRzPmZ5Bc' },
+          { id: 'v3', title: 'Resta visual de fracciones', url: 'https://www.youtube.com/embed/P1BmWNxhSmk' }
+        ],
+        offlineSteps: [
+          {
+            text: 'Paso 1: Para sumar 1/2 + 1/3 observamos que los denominadores (2 y 3) son diferentes. ¡Nunca los sumes de frente!',
+            render: () => `<div class="flex flex-wrap items-center justify-center gap-6">${barSVG(1,2,'#38bdf8',190,48,'1/2')}<span class="text-5xl font-black text-amber-400">+</span>${barSVG(1,3,'#34d399',190,48,'1/3')}</div>`
+          },
+          {
+            text: 'Paso 2: Buscamos un denominador común (6). Convertimos 1/2 en 3/6 y 1/3 en 2/6 para tener porciones del mismo tamaño.',
+            render: () => `<div class="flex flex-wrap items-center justify-center gap-6">${barSVG(3,6,'#38bdf8',210,48,'1/2 = 3/6')}<span class="text-5xl font-black text-amber-400">+</span>${barSVG(2,6,'#34d399',210,48,'1/3 = 2/6')}</div>`
+          },
+          {
+            text: 'Paso 3: Ahora sumamos los numeradores (3 + 2 = 5) y mantenemos el denominador común (6). ¡Resultado: 5/6!',
+            render: () => `<div class="flex flex-wrap items-center justify-center gap-6">${barSVG(5,6,'#fbbf24',240,54,'Resultado: 5/6')}<div class="text-5xl font-black text-emerald-300">${fracHTML(3,6)} + ${fracHTML(2,6)} = ${fracHTML(5,6)}</div></div>`
+          }
+        ]
+      },
+      space: {
+        id: 'space',
+        title: '🚀 Defensa Espacial',
+        subtitle: 'Multiplicación y División de Fracciones',
+        blockName: 'Multiplicación y División',
+        barColor: '#a78bfa',
+        videos: [
+          { id: 'v4', title: 'Multiplicación de un entero por una fracción visualmente', url: 'https://www.youtube.com/embed/-yfjPC-OkUA' },
+          { id: 'v5', title: 'Dividir visualmente una fracción entre un entero', url: 'https://www.youtube.com/embed/JqZ6S2SaFIE' },
+          { id: 'v6', title: 'Dividir enteros entre fracciones unitarias visualmente', url: 'https://www.youtube.com/embed/VVNjiV418-4' }
+        ],
+        offlineSteps: [
+          {
+            text: 'Paso 1 (Multiplicación): Para multiplicar 3/4 × 2/5, multiplicamos en línea recta: numerador × numerador y denominador × denominador.',
+            render: () => `<div class="text-4xl sm:text-5xl font-black text-white">${fracHTML(3,4)} <span class="text-amber-400 mx-2">×</span> ${fracHTML(2,5)} <span class="mx-2">=</span> ${fracHTML('3 × 2','4 × 5')} <span class="mx-2">=</span> <span class="text-violet-300">${fracHTML(6,20)}</span></div>`
+          },
+          {
+            text: 'Paso 2 (División): Para dividir 2/3 ÷ 1/4, conservamos la primera fracción, cambiamos ÷ por × e invertimos la segunda (4/1).',
+            render: () => `<div class="text-4xl sm:text-5xl font-black text-white">${fracHTML(2,3)} <span class="text-rose-400 mx-2">÷</span> ${fracHTML(1,4)} <span class="text-cyan-300 mx-2">→</span> ${fracHTML(2,3)} <span class="text-emerald-400 mx-2">×</span> <span class="text-amber-300">${fracHTML(4,1)}</span></div>`
+          },
+          {
+            text: 'Paso 3: Multiplicamos en línea recta: (2 × 4) / (3 × 1) = 8/3. ¡Listo para destruir meteoritos!',
+            render: () => `<div class="flex flex-wrap items-center justify-center gap-6"><div class="text-5xl font-black text-emerald-300 bg-emerald-500/15 border-2 border-emerald-400 px-7 py-4 rounded-3xl">${fracHTML(2,3)} ÷ ${fracHTML(1,4)} = ${fracHTML(8,3)}</div></div>`
+          }
+        ]
+      },
+      market: {
+        id: 'market',
+        title: '🍕 Mercado y Pizzería de Calca',
+        subtitle: 'Registro Semiótico y Visual (Raymond Duval)',
+        blockName: 'Registro Semiótico y Visual',
+        barColor: '#fbbf24',
+        videos: [
+          { id: 'v7', title: 'Reconociendo fracciones (Visual)', url: 'https://www.youtube.com/embed/rnzMoKtXmZk' },
+          { id: 'v8', title: 'Comparando fracciones con denominadores diferentes', url: 'https://www.youtube.com/embed/5nHDXbmICE8' }
+        ],
+        offlineSteps: [
+          {
+            text: 'Paso 1: El denominador (abajo) indica en cuántas partes iguales dividimos la unidad; el numerador (arriba) cuántas pintamos.',
+            render: () => `<div class="flex flex-wrap items-center justify-center gap-6">${barSVG(3,5,'#f59e0b',240,56,'3 pintadas de 5 = 3/5')}<div class="text-5xl font-black text-amber-300">${fracHTML(3,5)}</div></div>`
+          },
+          {
+            text: 'Paso 2 (Equivalencias): 1/2 y 3/6 representan exactamente la misma cantidad de pizza, solo cortada en porciones más pequeñas.',
+            render: () => `<div class="flex flex-wrap items-center justify-center gap-8">${pieSVG(1,2,'#facc15',135,'1/2')}<span class="text-5xl font-black text-emerald-400">=</span>${pieSVG(3,6,'#facc15',135,'3/6')}</div>`
+          },
+          {
+            text: 'Paso 3 (Recomponer la unidad): Si ya tienes 5/8 sombreados, te faltan 3/8 para completar el entero (8/8 = 1).',
+            render: () => `<div class="flex flex-wrap items-center justify-center gap-6">${pieSVG(5,8,'#38bdf8',140,'Tienes 5/8')}<span class="text-4xl font-black text-amber-400">+ 3/8 =</span>${pieSVG(8,8,'#34d399',140,'1 Entero (8/8)')}</div>`
+          }
+        ]
+      }
+    };
+
+    const TOTAL_VIDEOS = 8;
+
+    function createDefaultData() {
+      return {
+        activeStudentId: 1,
+        students: [
+          { id: 1, name: 'Mateo Quispe', avatar: '🦊', xp: 300, stars: { balloons: 2, space: 1, market: 2 }, stats: { balloons: { ok: 4, retry: 1 }, space: { ok: 3, retry: 2 }, market: { ok: 4, retry: 0 } } },
+          { id: 2, name: 'Lucía Huamán', avatar: '🦉', xp: 450, stars: { balloons: 3, space: 2, market: 3 }, stats: { balloons: { ok: 5, retry: 0 }, space: { ok: 4, retry: 1 }, market: { ok: 5, retry: 0 } } },
+          { id: 3, name: 'Diego Ccahuana', avatar: '🦖', xp: 200, stars: { balloons: 1, space: 1, market: 1 }, stats: { balloons: { ok: 3, retry: 2 }, space: { ok: 2, retry: 3 }, market: { ok: 3, retry: 1 } } },
+          { id: 4, name: 'Camila Flores', avatar: '🦋', xp: 400, stars: { balloons: 3, space: 2, market: 2 }, stats: { balloons: { ok: 4, retry: 0 }, space: { ok: 4, retry: 1 }, market: { ok: 4, retry: 1 } } },
+          { id: 5, name: 'Thiago Mamani', avatar: '🚀', xp: 250, stars: { balloons: 2, space: 1, market: 1 }, stats: { balloons: { ok: 3, retry: 1 }, space: { ok: 2, retry: 2 }, market: { ok: 3, retry: 1 } } },
+          { id: 6, name: 'Sofía Rojas', avatar: '🐬', xp: 350, stars: { balloons: 2, space: 2, market: 2 }, stats: { balloons: { ok: 4, retry: 1 }, space: { ok: 3, retry: 1 }, market: { ok: 4, retry: 0 } } },
+          { id: 7, name: 'Sebastián Condori', avatar: '🦁', xp: 150, stars: { balloons: 1, space: 0, market: 1 }, stats: { balloons: { ok: 2, retry: 2 }, space: { ok: 1, retry: 2 }, market: { ok: 2, retry: 1 } } },
+          { id: 8, name: 'Valentina Pérez', avatar: '🌟', xp: 300, stars: { balloons: 2, space: 2, market: 2 }, stats: { balloons: { ok: 4, retry: 1 }, space: { ok: 3, retry: 1 }, market: { ok: 3, retry: 1 } } },
+          { id: 9, name: 'Adrián Sutta', avatar: '🐼', xp: 200, stars: { balloons: 1, space: 1, market: 2 }, stats: { balloons: { ok: 3, retry: 1 }, space: { ok: 2, retry: 2 }, market: { ok: 3, retry: 0 } } },
+          { id: 10, name: 'Valeria Puma', avatar: '🦙', xp: 350, stars: { balloons: 3, space: 1, market: 2 }, stats: { balloons: { ok: 4, retry: 0 }, space: { ok: 3, retry: 2 }, market: { ok: 4, retry: 1 } } }
+        ],
+        telemetry: {
+          effectiveClicks: 38,
+          totalClicks: 44,
+          totalResponseMs: 148200,
+          responseCount: 38,
+          totalRetries: 24,
+          watchedVideos: ['v1', 'v2', 'v4', 'v7']
+        }
+      };
+    }
+
+    let appData = loadData();
+    let ui = {
+      view: 'map', // 'map' | 'lesson' | 'game' | 'teacher'
+      currentWorld: 'balloons',
+      selectedVideoIdx: 0,
+      offlineMode: false,
+      offlineStep: 0,
+      offlineTimer: null,
+      difficulty: 1,
+      airMouse: false,
+      rouletteBusy: false
+    };
+
+    let gameSession = {
+      active: false,
+      world: 'balloons',
+      difficulty: 1,
+      challenges: [],
+      index: 0,
+      roundXP: 0,
+      streak: 0,
+      roundCorrectFirstTry: 0,
+      hadRetryOnCurrent: false,
+      challengeStartMs: 0,
+      roundTimesMs: [],
+      rafId: null,
+      entities: [],
+      paused: false,
+      marketSelected: new Set()
+    };
+
+    function loadData() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (parsed && Array.isArray(parsed.students) && parsed.students.length > 0) {
+            return parsed;
+          }
+        }
+      } catch (e) {}
+      return createDefaultData();
+    }
+
+    function saveData() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(appData));
+      } catch (e) {}
+    }
+
+    function getActiveStudent() {
+      return appData.students.find(s => s.id === appData.activeStudentId) || appData.students[0];
+    }
+
+    /* =========================================================================
+       3. UTILIDADES VISUALES (FRACCIONES, SVG, TOASTS, CONFETI, MODALES)
+       ========================================================================= */
+    function fracHTML(n, d, small = false) {
+      if (d === 1) return `<span class="font-display font-black inline-block px-1">${n}</span>`;
+      return `<span class="math-frac ${small ? 'math-frac-sm' : ''}"><span class="num">${n}</span><span class="den">${d}</span></span>`;
+    }
+
+    function barSVG(num, den, color = '#38bdf8', width = 200, height = 44, label = '') {
+      const cw = width / den;
+      let rects = '';
+      for (let i = 0; i < den; i++) {
+        rects += `<rect x="${i * cw}" y="2" width="${cw}" height="${height - 4}" fill="${i < num ? color : '#1e293b'}" stroke="#f8fafc" stroke-width="2.2" rx="3" />`;
+      }
+      return `<div class="flex flex-col items-center gap-1"><svg width="${width}" height="${height}" viewBox="0 0 ${width} ${height}" class="max-w-full">${rects}</svg>${label ? `<span class="text-xs font-extrabold text-slate-200">${label}</span>` : ''}</div>`;
+    }
+
+    function pieSVG(num, den, color = '#facc15', size = 120, label = '') {
+      const cx = 60, cy = 60, r = 52;
+      let slices = '';
+      for (let i = 0; i < den; i++) {
+        const a1 = (i * 2 * Math.PI) / den - Math.PI / 2;
+        const a2 = ((i + 1) * 2 * Math.PI) / den - Math.PI / 2;
+        const x1 = cx + r * Math.cos(a1), y1 = cy + r * Math.sin(a1);
+        const x2 = cx + r * Math.cos(a2), y2 = cy + r * Math.sin(a2);
+        const large = (a2 - a1) > Math.PI ? 1 : 0;
+        const d = `M ${cx} ${cy} L ${x1.toFixed(2)} ${y1.toFixed(2)} A ${r} ${r} 0 ${large} 1 ${x2.toFixed(2)} ${y2.toFixed(2)} Z`;
+        slices += `<path d="${d}" fill="${i < num ? color : '#1e293b'}" stroke="#f8fafc" stroke-width="2.4" />`;
+      }
+      return `<div class="flex flex-col items-center gap-1"><svg width="${size}" height="${size}" viewBox="0 0 120 120">${slices}</svg>${label ? `<span class="text-xs font-extrabold text-slate-200">${label}</span>` : ''}</div>`;
+    }
+
+    function showToast(msg, type = 'info') {
+      const box = document.getElementById('toast-container');
+      const cls = {
+        info: 'bg-slate-800 border-cyan-400 text-cyan-100',
+        success: 'bg-emerald-950/95 border-emerald-400 text-emerald-100',
+        warning: 'bg-amber-950/95 border-amber-400 text-amber-100'
+      }[type] || 'bg-slate-800 border-cyan-400 text-cyan-100';
+
+      const el = document.createElement('div');
+      el.className = `pointer-events-auto px-4 py-3 rounded-2xl border-2 font-bold text-sm sm:text-base shadow-2xl animate-pop ${cls}`;
+      el.textContent = msg;
+      box.appendChild(el);
+      setTimeout(() => {
+        el.style.opacity = '0';
+        el.style.transform = 'translateY(8px)';
+        el.style.transition = 'all 0.25s ease';
+        setTimeout(() => el.remove(), 260);
+      }, 2700);
+    }
+
+    function spawnParticles(container, x, y, colors = ['#38bdf8', '#fbbf24', '#34d399', '#f472b6']) {
+      for (let i = 0; i < 18; i++) {
+        const p = document.createElement('div');
+        const angle = (Math.PI * 2 * i) / 18 + Math.random() * 0.3;
+        const dist = 45 + Math.random() * 85;
+        p.className = 'burst-particle';
+        p.style.left = `${x}px`;
+        p.style.top = `${y}px`;
+        p.style.width = `${8 + Math.random() * 8}px`;
+        p.style.height = p.style.width;
+        p.style.backgroundColor = colors[i % colors.length];
+        p.style.setProperty('--dx', `${Math.cos(angle) * dist}px`);
+        p.style.setProperty('--dy', `${Math.sin(angle) * dist}px`);
+        container.appendChild(p);
+        setTimeout(() => p.remove(), 680);
+      }
+    }
+
+    function launchConfetti() {
+      const cols = ['#38bdf8', '#34d399', '#fbbf24', '#a78bfa', '#fb7185'];
+      for (let i = 0; i < 36; i++) {
+        const c = document.createElement('div');
+        c.className = 'confetti-piece rounded-sm';
+        c.style.left = `${Math.random() * 100}vw`;
+        c.style.width = `${8 + Math.random() * 10}px`;
+        c.style.height = `${8 + Math.random() * 14}px`;
+        c.style.backgroundColor = cols[i % cols.length];
+        c.style.animationDuration = `${1.3 + Math.random() * 1.1}s`;
+        c.style.animationDelay = `${Math.random() * 0.25}s`;
+        document.body.appendChild(c);
+        setTimeout(() => c.remove(), 2600);
+      }
+    }
+
+    let confirmCallback = null;
+    function openConfirmModal(title, msg, onConfirm) {
+      document.getElementById('confirm-modal-title').textContent = title;
+      document.getElementById('confirm-modal-msg').textContent = msg;
+      confirmCallback = onConfirm;
+      document.getElementById('confirm-modal').classList.remove('hidden');
+    }
+    function closeConfirmModal() {
+      document.getElementById('confirm-modal').classList.add('hidden');
+      confirmCallback = null;
+    }
+    document.getElementById('confirm-modal-ok').addEventListener('click', () => {
+      if (confirmCallback) confirmCallback();
+      closeConfirmModal();
+    });
+
+    /* =========================================================================
+       4. MODO AIR MOUSE (SUAVIZADO INERCIAL LERP + ONDA DE CLIC)
+       ========================================================================= */
+    const AirMouse = (() => {
+      const el = document.getElementById('air-mouse-cursor');
+      let tx = window.innerWidth / 2, ty = window.innerHeight / 2;
+      let cx = tx, cy = ty, raf = null;
+
+      function loop() {
+        cx += (tx - cx) * 0.20;
+        cy += (ty - cy) * 0.20;
+        el.style.transform = `translate3d(${cx.toFixed(1)}px, ${cy.toFixed(1)}px, 0)`;
+        raf = requestAnimationFrame(loop);
+      }
+
+      window.addEventListener('mousemove', (e) => {
+        tx = e.clientX;
+        ty = e.clientY;
+      });
+
+      window.addEventListener('mousedown', () => {
+        if (!ui.airMouse) return;
+        const r = document.createElement('div');
+        r.className = 'air-mouse-ripple';
+        r.style.left = `${cx}px`;
+        r.style.top = `${cy}px`;
+        document.body.appendChild(r);
+        setTimeout(() => r.remove(), 580);
+      });
+
+      return {
+        set(active) {
+          ui.airMouse = active;
+          document.body.classList.toggle('air-mouse-active', active);
+          const btn = document.getElementById('btn-air-mouse');
+          const lbl = document.getElementById('air-mouse-label');
+          const pill = document.getElementById('air-mouse-pill');
+          const dot = document.getElementById('air-mouse-dot');
+          btn.setAttribute('aria-pressed', String(active));
+
+          if (active) {
+            btn.classList.add('border-cyan-400', 'bg-cyan-500/20');
+            btn.classList.remove('border-slate-600');
+            lbl.textContent = 'Suavizado: ON';
+            lbl.className = 'text-[11px] font-black text-cyan-300';
+            pill.classList.replace('bg-slate-700', 'bg-cyan-400');
+            dot.style.transform = 'translateX(20px)';
+            dot.classList.replace('bg-slate-300', 'bg-slate-950');
+            if (!raf) loop();
+            showToast('🎯 Modo Air Mouse activado: puntero suavizado con interpolación LERP.', 'info');
+          } else {
+            btn.classList.remove('border-cyan-400', 'bg-cyan-500/20');
+            btn.classList.add('border-slate-600');
+            lbl.textContent = 'Suavizado: OFF';
+            lbl.className = 'text-[11px] font-bold text-slate-400';
+            pill.classList.replace('bg-cyan-400', 'bg-slate-700');
+            dot.style.transform = 'translateX(0px)';
+            dot.classList.replace('bg-slate-950', 'bg-slate-300');
+            if (raf) { cancelAnimationFrame(raf); raf = null; }
+          }
+        }
+      };
+    })();
+
+    function toggleAirMouse() {
+      SoundFX.click();
+      AirMouse.set(!ui.airMouse);
+    }
+
+    function toggleSound() {
+      const on = SoundFX.toggle();
+      document.getElementById('sound-icon').textContent = on ? '🔊' : '🔇';
+      document.getElementById('sound-text').textContent = on ? 'Sonido' : 'Mudo';
+      const btn = document.getElementById('btn-sound');
+      btn.classList.toggle('border-emerald-400/75', on);
+      btn.classList.toggle('border-slate-600', !on);
+      document.getElementById('sound-text').className = on ? 'text-xs font-black text-emerald-300 hidden sm:inline' : 'text-xs font-bold text-slate-400 hidden sm:inline';
+    }
+
+    /* =========================================================================
+       5. NAVEGACIÓN, SELECTOR DE ESTUDIANTE Y RULETA
+       ========================================================================= */
+    function renderHeaderStudents() {
+      const sel = document.getElementById('header-student-select');
+      sel.innerHTML = appData.students.map((s, idx) =>
+        `<option value="${s.id}" class="bg-slate-900 text-white">#${String(idx + 1).padStart(2, '0')} ${s.name}</option>`
+      ).join('');
+      const active = getActiveStudent();
+      sel.value = active.id;
+      document.getElementById('header-avatar').textContent = active.avatar;
+    }
+
+    function selectStudent(id, announce = true) {
+      appData.activeStudentId = id;
+      saveData();
+      renderHeaderStudents();
+      renderMapStats();
+      if (ui.view === 'teacher') renderTeacherPanel();
+      if (announce) {
+        const s = getActiveStudent();
+        SoundFX.click();
+        showToast(`${s.avatar} Turno activo: ${s.name}`, 'success');
+      }
+    }
+
+    function runRoulette() {
+      if (ui.rouletteBusy || appData.students.length === 0) return;
+      ui.rouletteBusy = true;
+      SoundFX.click();
+      let ticks = 12;
+      const sel = document.getElementById('header-student-select');
+      const av = document.getElementById('header-avatar');
+
+      const iv = setInterval(() => {
+        const rand = appData.students[Math.floor(Math.random() * appData.students.length)];
+        sel.value = rand.id;
+        av.textContent = rand.avatar;
+        SoundFX.tick();
+        ticks--;
+        if (ticks <= 0) {
+          clearInterval(iv);
+          ui.rouletteBusy = false;
+          SoundFX.success();
+          selectStudent(rand.id, true);
+        }
+      }, 85);
+    }
+
+    function stopGameLoop() {
+      if (gameSession.rafId) {
+        cancelAnimationFrame(gameSession.rafId);
+        gameSession.rafId = null;
+      }
+      gameSession.active = false;
+    }
+
+    function stopOfflinePlayback() {
+      if (ui.offlineTimer) {
+        clearInterval(ui.offlineTimer);
+        ui.offlineTimer = null;
+      }
+      const btn = document.getElementById('btn-offline-play');
+      if (btn) btn.textContent = '▶ Auto-Reproducir';
+    }
+
+    function navigateTo(view) {
+      SoundFX.click();
+      stopGameLoop();
+      stopOfflinePlayback();
+      // Detener iframe de YouTube al salir de lección
+      if (view !== 'lesson') {
+        document.getElementById('lesson-youtube-iframe').src = '';
+      }
+
+      ui.view = view;
+      ['map', 'lesson', 'game', 'teacher'].forEach(v => {
+        document.getElementById(`view-${v}`).classList.toggle('hidden', v !== view);
+      });
+
+      document.getElementById('guided-hint-modal').classList.add('hidden');
+      document.getElementById('round-summary-modal').classList.add('hidden');
+
+      if (view === 'map') renderMapStats();
+      if (view === 'teacher') renderTeacherPanel();
+    }
+
+    function renderMapStats() {
+      const s = getActiveStudent();
+      const totalStars = (s.stars.balloons || 0) + (s.stars.space || 0) + (s.stars.market || 0);
+      document.getElementById('map-student-name').textContent = s.name.split(' ')[0];
+      document.getElementById('map-student-stars').textContent = `⭐ ${totalStars}`;
+      document.getElementById('map-student-xp').textContent = `${s.xp} XP`;
+
+      ['balloons', 'space', 'market'].forEach(w => {
+        const count = s.stars[w] || 0;
+        const starsStr = '⭐'.repeat(count) + '☆'.repeat(3 - count);
+        document.getElementById(`stars-world-${w}`).textContent = starsStr;
+      });
+    }
+
+    /* =========================================================================
+       6. MOMENTO 1: VISOR KHAN ACADEMY + MODO CACHÉ LOCAL (OFFLINE SVG)
+       ========================================================================= */
+    function enterWorld(worldId) {
+      ui.currentWorld = worldId;
+      ui.selectedVideoIdx = 0;
+      ui.offlineStep = 0;
+      navigateTo('lesson');
+      renderLessonView();
+    }
+
+    function renderLessonView() {
+      const world = WORLDS[ui.currentWorld];
+      document.getElementById('lesson-world-title').textContent = `${world.title} — ${world.subtitle}`;
+
+      // Pestañas de videos
+      const tabsEl = document.getElementById('lesson-video-tabs');
+      tabsEl.innerHTML = world.videos.map((v, idx) => {
+        const active = idx === ui.selectedVideoIdx;
+        const watched = appData.telemetry.watchedVideos.includes(v.id);
+        return `
+          <button onclick="selectVideoTab(${idx})"
+            class="fitts-btn px-4 py-2.5 rounded-2xl border-2 font-extrabold text-sm sm:text-base flex items-center gap-2 cursor-pointer ${active ? 'bg-cyan-500 text-slate-950 border-cyan-200 shadow-lg' : 'bg-[#1e293b] text-slate-200 border-slate-600 hover:border-cyan-400'}">
+            <span>${watched ? '✅' : '🎬'}</span>
+            <span>${v.title}</span>
+          </button>
+        `;
+      }).join('');
+
+      // Mostrar YouTube u Offline SVG
+      const ytWrap = document.getElementById('lesson-youtube-wrapper');
+      const offWrap = document.getElementById('lesson-offline-wrapper');
+      const iframe = document.getElementById('lesson-youtube-iframe');
+      const fileWarning = document.getElementById('lesson-file-warning');
+      const openedFromFile = window.location.protocol === 'file:';
+
+      if (ui.offlineMode) {
+        ytWrap.classList.add('hidden');
+        offWrap.classList.remove('hidden');
+        iframe.src = '';
+        renderOfflineStep();
+      } else {
+        offWrap.classList.add('hidden');
+        ytWrap.classList.remove('hidden');
+        iframe.classList.toggle('hidden', openedFromFile);
+        fileWarning.classList.toggle('hidden', !openedFromFile);
+        const vid = world.videos[ui.selectedVideoIdx];
+        if (openedFromFile) {
+          iframe.src = '';
+        } else if (iframe.src !== vid.url) {
+          iframe.src = vid.url;
+        }
+      }
+
+      // Estado visual del switch offline
+      const pill = document.getElementById('offline-pill');
+      const dot = document.getElementById('offline-dot');
+      const st = document.getElementById('offline-cache-status');
+      const btnOff = document.getElementById('btn-offline-cache');
+      if (ui.offlineMode) {
+        btnOff.classList.add('border-emerald-400', 'bg-emerald-500/15');
+        btnOff.classList.remove('border-slate-600');
+        st.textContent = 'Caché Local SVG Activo';
+        st.className = 'text-xs font-black text-emerald-300';
+        pill.classList.replace('bg-slate-700', 'bg-emerald-400');
+        dot.style.transform = 'translateX(20px)';
+        dot.classList.replace('bg-slate-300', 'bg-slate-950');
+      } else {
+        btnOff.classList.remove('border-emerald-400', 'bg-emerald-500/15');
+        btnOff.classList.add('border-slate-600');
+        st.textContent = 'YouTube en Línea Activo';
+        st.className = 'text-xs font-bold text-slate-400';
+        pill.classList.replace('bg-emerald-400', 'bg-slate-700');
+        dot.style.transform = 'translateX(0px)';
+        dot.classList.replace('bg-slate-950', 'bg-slate-300');
+      }
+
+      // Botones de dificultad
+      [1, 2, 3].forEach(lvl => {
+        const b = document.getElementById(`diff-btn-${lvl}`);
+        if (lvl === ui.difficulty) {
+          b.className = 'fitts-btn px-4 py-2 rounded-2xl font-black text-sm sm:text-base border-2 cursor-pointer bg-amber-400 text-slate-950 border-amber-200 shadow-lg';
+        } else {
+          b.className = 'fitts-btn px-4 py-2 rounded-2xl font-black text-sm sm:text-base border-2 cursor-pointer bg-slate-800 text-slate-200 border-slate-600 hover:border-amber-400';
+        }
+      });
+    }
+
+    function selectVideoTab(idx) {
+      SoundFX.click();
+      ui.selectedVideoIdx = idx;
+      const vid = WORLDS[ui.currentWorld].videos[idx];
+      if (!appData.telemetry.watchedVideos.includes(vid.id)) {
+        appData.telemetry.watchedVideos.push(vid.id);
+        saveData();
+      }
+      renderLessonView();
+    }
+
+    function toggleOfflineCache() {
+      SoundFX.click();
+      stopOfflinePlayback();
+      ui.offlineMode = !ui.offlineMode;
+      ui.offlineStep = 0;
+      renderLessonView();
+      showToast(ui.offlineMode ? '💾 Modo Caché Local activado (respaldo sin internet).' : '🌐 Reproductor Khan Academy en línea activado.', 'info');
+    }
+
+    function renderOfflineStep() {
+      const steps = WORLDS[ui.currentWorld].offlineSteps;
+      const step = steps[ui.offlineStep];
+      document.getElementById('offline-step-badge').textContent = `Paso ${ui.offlineStep + 1} de ${steps.length}`;
+      document.getElementById('offline-svg-stage').innerHTML = step.render();
+      document.getElementById('offline-step-text').textContent = step.text;
+    }
+
+    function nextOfflineStep() {
+      SoundFX.click();
+      const len = WORLDS[ui.currentWorld].offlineSteps.length;
+      ui.offlineStep = (ui.offlineStep + 1) % len;
+      renderOfflineStep();
+    }
+
+    function prevOfflineStep() {
+      SoundFX.click();
+      const len = WORLDS[ui.currentWorld].offlineSteps.length;
+      ui.offlineStep = (ui.offlineStep - 1 + len) % len;
+      renderOfflineStep();
+    }
+
+    function toggleOfflinePlay() {
+      SoundFX.click();
+      if (ui.offlineTimer) {
+        stopOfflinePlayback();
+      } else {
+        document.getElementById('btn-offline-play').textContent = '⏸ Pausar';
+        ui.offlineTimer = setInterval(() => {
+          const len = WORLDS[ui.currentWorld].offlineSteps.length;
+          ui.offlineStep = (ui.offlineStep + 1) % len;
+          SoundFX.tick();
+          renderOfflineStep();
+        }, 3600);
+      }
+    }
+
+    function selectDifficulty(lvl) {
+      SoundFX.click();
+      ui.difficulty = lvl;
+      renderLessonView();
+    }
+
+    function startMinigameFromLesson() {
+      // Registrar video actual como visto en telemetría
+      const vid = WORLDS[ui.currentWorld].videos[ui.selectedVideoIdx];
+      if (vid && !appData.telemetry.watchedVideos.includes(vid.id)) {
+        appData.telemetry.watchedVideos.push(vid.id);
+        saveData();
+      }
+      startMinigame(ui.currentWorld, ui.difficulty);
+    }
+
+    function exitGameToLesson() {
+      stopGameLoop();
+      navigateTo('lesson');
+      renderLessonView();
+    }
+
+    /* =========================================================================
+       7. BANCO DE RETOS PEDAGÓGICOS POR MUNDO Y NIVEL (4 RETOS POR RONDA)
+       ========================================================================= */
+    function shuffle(arr) {
+      const copy = [...arr];
+      for (let i = copy.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [copy[i], copy[j]] = [copy[j], copy[i]];
+      }
+      return copy;
+    }
+
+    function getChallengesForWorld(world, level) {
+      if (world === 'balloons') {
+        const bank = {
+          1: [
+            { a:3, b:8, op:'+', c:2, d:8, ans:[5,8], opts:[[5,8],[5,16],[1,8],[6,8]], hint:'Como tienen el mismo denominador (8), solo suma los numeradores: 3 + 2 = 5. ¡No sumes 8 + 8!', visual: () => `${barSVG(3,8,'#38bdf8',160,38,'3/8')} <span class="text-3xl font-black text-amber-400">+</span> ${barSVG(2,8,'#34d399',160,38,'2/8')} <span class="text-3xl font-black">=</span> ${barSVG(5,8,'#fbbf24',160,38,'5/8')}` },
+            { a:7, b:9, op:'−', c:4, d:9, ans:[3,9], opts:[[3,9],[11,9],[3,18],[4,9]], hint:'Al ser fracciones homogéneas (denominador 9), resta solo los numeradores: 7 − 4 = 3 y deja el 9 abajo.', visual: () => `${barSVG(7,9,'#38bdf8',170,38,'7/9')} <span class="text-3xl font-black text-rose-400">−</span> ${barSVG(4,9,'#fb7185',170,38,'4/9')}` },
+            { a:1, b:5, op:'+', c:3, d:5, ans:[4,5], opts:[[4,5],[4,10],[2,5],[3,5]], hint:'Conserva el denominador 5 y suma los numeradores: 1 + 3 = 4. El resultado es 4/5.', visual: () => `${barSVG(1,5,'#38bdf8',160,38,'1/5')} <span class="text-3xl font-black text-amber-400">+</span> ${barSVG(3,5,'#34d399',160,38,'3/5')}` },
+            { a:5, b:6, op:'−', c:2, d:6, ans:[3,6], opts:[[3,6],[7,6],[3,12],[2,6]], hint:'Resta 5 − 2 = 3 y conserva el denominador común 6. ¡Resultado: 3/6!', visual: () => `${barSVG(5,6,'#38bdf8',160,38,'5/6')} <span class="text-3xl font-black text-rose-400">−</span> ${barSVG(2,6,'#fb7185',160,38,'2/6')}` }
+          ],
+          2: [
+            { a:1, b:2, op:'+', c:1, d:4, ans:[3,4], opts:[[3,4],[2,6],[2,4],[4,6]], hint:'No sumes los denominadores de frente. Convierte 1/2 en 2/4 y luego suma 2/4 + 1/4 = 3/4.', visual: () => `${barSVG(2,4,'#38bdf8',160,38,'1/2 = 2/4')} <span class="text-3xl font-black text-amber-400">+</span> ${barSVG(1,4,'#34d399',160,38,'1/4')}` },
+            { a:1, b:2, op:'+', c:3, d:4, ans:[5,4], opts:[[5,4],[4,6],[4,4],[3,8]], hint:'Convierte 1/2 en 2/4 para igualar denominadores. Luego suma 2/4 + 3/4 = 5/4.', visual: () => `${barSVG(2,4,'#38bdf8',160,38,'1/2 = 2/4')} <span class="text-3xl font-black text-amber-400">+</span> ${barSVG(3,4,'#34d399',160,38,'3/4')}` },
+            { a:5, b:6, op:'−', c:1, d:3, ans:[3,6], opts:[[3,6],[4,3],[4,6],[2,6]], hint:'Convierte 1/3 en 2/6 (multiplicando por 2). Luego resta 5/6 − 2/6 = 3/6.', visual: () => `${barSVG(5,6,'#38bdf8',160,38,'5/6')} <span class="text-3xl font-black text-rose-400">−</span> ${barSVG(2,6,'#fb7185',160,38,'1/3 = 2/6')}` },
+            { a:3, b:4, op:'−', c:1, d:2, ans:[1,4], opts:[[1,4],[2,2],[2,6],[1,2]], hint:'Igualamos denominadores: 1/2 es igual a 2/4. Entonces 3/4 − 2/4 = 1/4.', visual: () => `${barSVG(3,4,'#38bdf8',160,38,'3/4')} <span class="text-3xl font-black text-rose-400">−</span> ${barSVG(2,4,'#fb7185',160,38,'1/2 = 2/4')}` }
+          ],
+          3: [
+            { a:2, b:3, op:'+', c:1, d:4, ans:[11,12], opts:[[11,12],[3,7],[8,12],[3,12]], hint:'El m.c.m. de 3 y 4 es 12. Convierte 2/3 = 8/12 y 1/4 = 3/12. Suma: 8/12 + 3/12 = 11/12.', visual: () => `${barSVG(8,12,'#38bdf8',190,38,'2/3 = 8/12')} <span class="text-3xl font-black text-amber-400">+</span> ${barSVG(3,12,'#34d399',190,38,'1/4 = 3/12')}` },
+            { a:1, b:2, op:'+', c:1, d:3, ans:[5,6], opts:[[5,6],[2,5],[2,6],[3,5]], hint:'Busca denominador común 6: 1/2 = 3/6 y 1/3 = 2/6. Luego suma 3 + 2 = 5 → 5/6.', visual: () => `${barSVG(3,6,'#38bdf8',170,38,'1/2 = 3/6')} <span class="text-3xl font-black text-amber-400">+</span> ${barSVG(2,6,'#34d399',170,38,'1/3 = 2/6')}` },
+            { a:3, b:4, op:'−', c:1, d:3, ans:[5,12], opts:[[5,12],[2,1],[4,12],[2,7]], hint:'Denominador común 12: 3/4 = 9/12 y 1/3 = 4/12. Resta: 9/12 − 4/12 = 5/12.', visual: () => `${barSVG(9,12,'#38bdf8',190,38,'3/4 = 9/12')} <span class="text-3xl font-black text-rose-400">−</span> ${barSVG(4,12,'#fb7185',190,38,'1/3 = 4/12')}` },
+            { a:2, b:5, op:'+', c:1, d:2, ans:[9,10], opts:[[9,10],[3,7],[4,10],[7,10]], hint:'Denominador común 10: 2/5 = 4/10 y 1/2 = 5/10. Suma: 4/10 + 5/10 = 9/10.', visual: () => `${barSVG(4,10,'#38bdf8',180,38,'2/5 = 4/10')} <span class="text-3xl font-black text-amber-400">+</span> ${barSVG(5,10,'#34d399',180,38,'1/2 = 5/10')}` }
+          ]
+        };
+        return bank[level];
+      }
+
+      if (world === 'space') {
+        const bank = {
+          1: [
+            { a:4, b:1, op:'×', c:2, d:5, ans:[8,5], opts:[[8,5],[8,20],[6,5],[2,20]], hint:'Al multiplicar un entero por una fracción, multiplica el entero solo por el numerador: (4 × 2) / 5 = 8/5.', visual: () => `<div class="text-3xl font-black text-cyan-200">${fracHTML(4,1,true)} × ${fracHTML(2,5,true)} = ${fracHTML('4 × 2',5,true)} = ${fracHTML(8,5,true)}</div>` },
+            { a:3, b:1, op:'×', c:1, d:4, ans:[3,4], opts:[[3,4],[3,12],[4,4],[1,12]], hint:'3 veces 1/4 es igual a (3 × 1)/4 = 3/4. El denominador 4 no se multiplica por 3.', visual: () => `${barSVG(3,4,'#a78bfa',200,44,'3 veces 1/4 = 3/4')}` },
+            { a:1, b:2, op:'÷', c:2, d:1, ans:[1,4], opts:[[1,4],[2,2],[1,2],[4,2]], hint:'Si divides la mitad (1/2) entre 2 partes iguales, cada parte mide 1/4. También: 1/2 × 1/2 = 1/4.', visual: () => `${pieSVG(1,2,'#38bdf8',110,'1/2')} <span class="text-3xl font-black text-amber-400">÷ 2 =</span> ${pieSVG(1,4,'#a78bfa',110,'1/4')}` },
+            { a:3, b:1, op:'÷', c:1, d:4, ans:[12,1], opts:[[12,1],[3,4],[7,1],[4,3]], hint:'¿Cuántos cuartos (1/4) caben en 3 litros? En cada litro caben 4, así que 3 × 4 = 12 vasos.', visual: () => `<div class="text-3xl font-black text-emerald-300">3 ÷ ${fracHTML(1,4,true)} = 3 × 4 = 12</div>` }
+          ],
+          2: [
+            { a:3, b:4, op:'×', c:2, d:5, ans:[6,20], opts:[[6,20],[5,9],[15,8],[6,9]], hint:'En la multiplicación se opera en línea recta: (3 × 2) arriba y (4 × 5) abajo → 6/20.', visual: () => `<div class="text-3xl font-black text-violet-200">${fracHTML('3 × 2','4 × 5',true)} = ${fracHTML(6,20,true)}</div>` },
+            { a:1, b:2, op:'×', c:3, d:4, ans:[3,8], opts:[[3,8],[4,6],[2,6],[3,4]], hint:'Multiplica numeradores (1 × 3 = 3) y denominadores (2 × 4 = 8). Resultado: 3/8.', visual: () => `<div class="text-3xl font-black text-violet-200">${fracHTML('1 × 3','2 × 4',true)} = ${fracHTML(3,8,true)}</div>` },
+            { a:1, b:3, op:'÷', c:2, d:1, ans:[1,6], opts:[[1,6],[2,3],[1,5],[3,2]], hint:'Invierte el 2 (pasa a 1/2) y multiplica en línea: 1/3 × 1/2 = 1/6.', visual: () => `<div class="text-3xl font-black text-cyan-200">${fracHTML(1,3,true)} × ${fracHTML(1,2,true)} = ${fracHTML(1,6,true)}</div>` },
+            { a:2, b:1, op:'÷', c:1, d:3, ans:[6,1], opts:[[6,1],[2,3],[5,1],[3,2]], hint:'Invierte 1/3 → 3/1 y multiplica: 2 × 3 = 6 enteros.', visual: () => `<div class="text-3xl font-black text-emerald-300">2 ÷ ${fracHTML(1,3,true)} = 2 × 3 = 6</div>` }
+          ],
+          3: [
+            { a:2, b:3, op:'÷', c:1, d:4, ans:[8,3], opts:[[8,3],[2,12],[3,7],[2,7]], hint:'Inversión multiplicativa: conserva 2/3, cambia ÷ por × e invierte 1/4 a 4/1 → (2 × 4)/3 = 8/3.', visual: () => `<div class="text-3xl font-black text-amber-200">${fracHTML(2,3,true)} × ${fracHTML(4,1,true)} = ${fracHTML(8,3,true)}</div>` },
+            { a:3, b:5, op:'×', c:2, d:3, ans:[6,15], opts:[[6,15],[9,10],[5,8],[6,8]], hint:'Multiplica directo en línea recta (no en cruz): (3 × 2) / (5 × 3) = 6/15.', visual: () => `<div class="text-3xl font-black text-violet-200">${fracHTML('3 × 2','5 × 3',true)} = ${fracHTML(6,15,true)}</div>` },
+            { a:3, b:4, op:'÷', c:1, d:2, ans:[6,4], opts:[[6,4],[3,8],[4,6],[2,4]], hint:'Invierte 1/2 → 2/1 y multiplica: (3 × 2) / (4 × 1) = 6/4.', visual: () => `<div class="text-3xl font-black text-amber-200">${fracHTML(3,4,true)} × ${fracHTML(2,1,true)} = ${fracHTML(6,4,true)}</div>` },
+            { a:4, b:5, op:'×', c:3, d:4, ans:[12,20], opts:[[12,20],[16,15],[7,9],[12,9]], hint:'Multiplica arriba 4 × 3 = 12 y abajo 5 × 4 = 20. Resultado: 12/20.', visual: () => `<div class="text-3xl font-black text-violet-200">${fracHTML('4 × 3','5 × 4',true)} = ${fracHTML(12,20,true)}</div>` }
+          ]
+        };
+        return bank[level];
+      }
+
+      // Mundo 3: Mercado y Pizzería de Calca (Registro Semiótico Visual)
+      const marketBank = {
+        1: [
+          { kind:'bar', total:5, target:3, prefilled:0, prompt:'Sombrea exactamente 3/5 de esta barra de chocolate del mercado.', frac:[3,5] },
+          { kind:'jar', total:4, target:3, prefilled:0, prompt:'Sirve 3/4 de la jarra de chicha morada haciendo clic en los niveles.', frac:[3,4] },
+          { kind:'pizza', total:4, target:2, prefilled:0, prompt:'El cliente pidió 2/4 de pizza caliente. ¡Toca las tajadas para servirlas!', frac:[2,4] },
+          { kind:'bar', total:6, target:4, prefilled:0, prompt:'Pinta 4/6 de la barra para completar el pedido.', frac:[4,6] }
+        ],
+        2: [
+          { kind:'pizza', total:8, target:8, prefilled:5, prompt:'Ya hay 5/8 pintados. ¡Completa lo que falta para formar 1 entero (8/8)!', frac:[8,8], missingMode:true },
+          { kind:'pizza', total:6, target:3, prefilled:0, prompt:'Pinta en esta pizza de 6 porciones una fracción equivalente a 1/2.', frac:[1,2] },
+          { kind:'jar', total:8, target:6, prefilled:0, prompt:'Sirve en esta jarra de 8 medidas una fracción equivalente a 3/4.', frac:[3,4] },
+          { kind:'bar', total:6, target:6, prefilled:2, prompt:'Ya tienes 2/6 sombreados. Completa lo que falta para recomponer la unidad (6/6).', frac:[6,6], missingMode:true }
+        ],
+        3: [
+          { kind:'pizza', total:8, target:6, prefilled:0, prompt:'Equivalencia: Pinta en esta pizza de 8 porciones exactamente 3/4.', frac:[3,4] },
+          { kind:'bar', total:9, target:6, prefilled:0, prompt:'Equivalencia: Sombrea en esta barra de 9 partes una fracción equivalente a 2/3.', frac:[2,3] },
+          { kind:'jar', total:6, target:2, prefilled:0, prompt:'Equivalencia: Llena la jarra de 6 niveles hasta representar 1/3.', frac:[1,3] },
+          { kind:'pizza', total:10, target:10, prefilled:7, prompt:'Recomposición: Ya hay 7/10 listos. ¡Completa las porciones faltantes para el entero!', frac:[10,10], missingMode:true }
+        ]
+      };
+      return marketBank[level];
+    }
+
+    /* =========================================================================
+       8. CONTROLADOR PRINCIPAL DE MINIJUEGOS Y TELEMETRÍA HCI
+       ========================================================================= */
+    function startMinigame(world, difficulty) {
+      navigateTo('game');
+      gameSession = {
+        active: true,
+        world,
+        difficulty,
+        challenges: getChallengesForWorld(world, difficulty),
+        index: 0,
+        roundXP: 0,
+        streak: 0,
+        roundCorrectFirstTry: 0,
+        hadRetryOnCurrent: false,
+        challengeStartMs: performance.now(),
+        roundTimesMs: [],
+        rafId: null,
+        entities: [],
+        paused: false,
+        marketSelected: new Set()
+      };
+      loadCurrentChallenge();
+    }
+
+    function updateGameHUD() {
+      const world = WORLDS[gameSession.world];
+      const lvlNames = { 1: 'Nivel 1 Básico', 2: 'Nivel 2 Intermedio', 3: 'Nivel 3 Avanzado' };
+      document.getElementById('game-hud-world').textContent = world.title;
+      document.getElementById('game-hud-level').textContent = `${lvlNames[gameSession.difficulty]} · Reto ${gameSession.index + 1} de ${gameSession.challenges.length}`;
+      document.getElementById('game-hud-streak').textContent = `🔥 ${gameSession.streak}`;
+      document.getElementById('game-hud-xp').textContent = `+${gameSession.roundXP}`;
+
+      const dots = document.getElementById('game-round-dots');
+      dots.innerHTML = gameSession.challenges.map((_, i) => {
+        const cls = i < gameSession.index ? 'bg-emerald-400 border-emerald-200' : i === gameSession.index ? 'bg-amber-400 border-amber-100 scale-125' : 'bg-slate-700 border-slate-500';
+        return `<div class="w-5 h-5 rounded-full border-2 transition-all ${cls}"></div>`;
+      }).join('');
+    }
+
+    // Telemetría HCI: registra clics fallidos en el fondo del escenario
+    function registerArenaClick(e) {
+      if (!gameSession.active || gameSession.paused) return;
+      if (e.target.closest('.game-target') || e.target.closest('.svg-slice') || e.target.closest('button')) return;
+      appData.telemetry.totalClicks += 1;
+      saveData();
+    }
+
+    function loadCurrentChallenge() {
+      stopGameLoop();
+      gameSession.active = true;
+      gameSession.paused = false;
+      gameSession.hadRetryOnCurrent = false;
+      gameSession.challengeStartMs = performance.now();
+      updateGameHUD();
+
+      if (gameSession.world === 'balloons') setupBalloonsChallenge();
+      else if (gameSession.world === 'space') setupSpaceChallenge();
+      else setupMarketChallenge();
+    }
+
+    /* -------------------------------------------------------------------------
+       MINIJUEGO 1: CIELO DE GLOBOS (SUMA Y RESTA)
+       ------------------------------------------------------------------------- */
+    function setupBalloonsChallenge() {
+      const ch = gameSession.challenges[gameSession.index];
+      const promptBar = document.getElementById('game-prompt-bar');
+      promptBar.innerHTML = `
+        <span class="text-sm sm:text-base font-extrabold uppercase tracking-wider text-sky-300">¡Revienta el globo correcto!</span>
+        <div class="flex items-center gap-3 text-4xl sm:text-5xl font-black text-white bg-slate-800 px-6 py-2 rounded-2xl border-2 border-sky-400/60">
+          <span class="text-sky-300">${fracHTML(ch.a, ch.b)}</span>
+          <span class="text-amber-400">${ch.op}</span>
+          <span class="text-emerald-300">${fracHTML(ch.c, ch.d)}</span>
+          <span class="text-slate-400">=</span>
+          <span class="text-amber-300">?</span>
+        </div>
+      `;
+
+      const arena = document.getElementById('game-arena');
+      arena.className = 'relative w-full h-[470px] sm:h-[520px] rounded-[2rem] overflow-hidden border-4 border-sky-400/80 shadow-2xl bg-gradient-to-b from-sky-400 via-sky-300 to-emerald-200';
+      arena.innerHTML = `
+        <!-- Sol y nubes animadas -->
+        <div class="absolute top-5 right-8 w-20 h-20 rounded-full bg-amber-300 shadow-[0_0_50px_rgba(253,224,71,0.95)] pointer-events-none"></div>
+        <div class="cloud-slow absolute top-10 left-0 text-6xl opacity-80 pointer-events-none">☁️</div>
+        <div class="cloud-med absolute top-28 left-0 text-5xl opacity-70 pointer-events-none" style="animation-delay:-11s">☁️</div>
+        <!-- Silueta de montañas andinas (Valle Sagrado) -->
+        <svg viewBox="0 0 1200 220" preserveAspectRatio="none" class="absolute bottom-0 left-0 w-full h-40 pointer-events-none">
+          <polygon points="0,220 170,65 360,220" fill="#15803d" opacity="0.82"/>
+          <polygon points="240,220 490,30 760,220" fill="#166534" opacity="0.92"/>
+          <polygon points="620,220 880,55 1140,220" fill="#15803d" opacity="0.88"/>
+          <polygon points="940,220 1120,85 1200,220" fill="#14532d"/>
+          <polygon points="490,30 448,78 482,70 508,84 532,72" fill="#f8fafc" opacity="0.85"/>
+        </svg>
+        <div id="balloons-layer" class="absolute inset-0"></div>
+      `;
+
+      const layer = document.getElementById('balloons-layer');
+      const rect = arena.getBoundingClientRect();
+      const W = Math.max(rect.width, 640);
+      const H = Math.max(rect.height, 460);
+      const palette = [
+        { body: '#ef4444', rim: '#fecaca' },
+        { body: '#f59e0b', rim: '#fef08a' },
+        { body: '#8b5cf6', rim: '#ddd6fe' },
+        { body: '#10b981', rim: '#a7f3d0' }
+      ];
+      const options = shuffle(ch.opts);
+
+      gameSession.entities = options.map((opt, idx) => {
+        const isCorrect = opt[0] === ch.ans[0] && opt[1] === ch.ans[1];
+        const col = palette[idx % palette.length];
+        const slotW = (W - 140) / 4;
+        const x = 40 + idx * slotW + Math.random() * Math.max(10, slotW - 120);
+        const y = 60 + (idx % 2) * 115 + Math.random() * 45;
+
+        const el = document.createElement('div');
+        el.className = 'game-target flex flex-col items-center';
+        el.style.width = '126px';
+        el.innerHTML = `
+          <div class="w-[122px] h-[140px] rounded-[50%_50%_46%_46%] border-4 flex items-center justify-center shadow-2xl relative"
+               style="background: radial-gradient(circle at 32% 28%, rgba(255,255,255,0.45), ${col.body} 58%); border-color:${col.rim};">
+            <div class="text-white text-4xl drop-shadow-[0_2px_4px_rgba(0,0,0,0.6)]">${fracHTML(opt[0], opt[1])}</div>
+          </div>
+          <div class="w-0 h-0 border-l-[9px] border-r-[9px] border-b-[12px] border-l-transparent border-r-transparent -mt-1" style="border-bottom-color:${col.body}"></div>
+          <svg width="24" height="46" class="-mt-0.5 pointer-events-none"><path d="M12,0 Q4,15 14,28 Q20,38 10,46" stroke="#ffffff" stroke-width="3" fill="none"/></svg>
+        `;
+
+        const entity = {
+          el, x, y,
+          vx: (idx % 2 === 0 ? 1 : -1) * (0.45 + Math.random() * 0.35),
+          baseY: y,
+          phase: idx * 1.6,
+          isCorrect,
+          opt
+        };
+
+        el.addEventListener('click', (e) => {
+          e.stopPropagation();
+          handleTargetHit(entity, 'balloons');
+        });
+
+        layer.appendChild(el);
+        return entity;
+      });
+
+      function animateBalloons(ts) {
+        if (!gameSession.active) return;
+        if (!gameSession.paused) {
+          const aw = arena.clientWidth || W;
+          gameSession.entities.forEach(ent => {
+            ent.x += ent.vx;
+            if (ent.x < 16) { ent.x = 16; ent.vx = Math.abs(ent.vx); }
+            if (ent.x > aw - 142) { ent.x = aw - 142; ent.vx = -Math.abs(ent.vx); }
+            const bobY = ent.baseY + Math.sin(ts * 0.0022 + ent.phase) * 22;
+            ent.y = bobY;
+            ent.el.style.transform = `translate3d(${ent.x.toFixed(1)}px, ${bobY.toFixed(1)}px, 0)`;
+          });
+        }
+        gameSession.rafId = requestAnimationFrame(animateBalloons);
+      }
+      gameSession.rafId = requestAnimationFrame(animateBalloons);
+    }
+
+    /* -------------------------------------------------------------------------
+       MINIJUEGO 2: DEFENSA ESPACIAL (MULTIPLICACIÓN Y DIVISIÓN)
+       ------------------------------------------------------------------------- */
+    function setupSpaceChallenge() {
+      const ch = gameSession.challenges[gameSession.index];
+      const promptBar = document.getElementById('game-prompt-bar');
+      promptBar.innerHTML = `
+        <span class="text-sm sm:text-base font-extrabold uppercase tracking-wider text-violet-300">¡Dispara al meteorito correcto!</span>
+        <div class="flex items-center gap-3 text-4xl sm:text-5xl font-black text-white bg-slate-800 px-6 py-2 rounded-2xl border-2 border-violet-400/60">
+          <span class="text-cyan-300">${fracHTML(ch.a, ch.b)}</span>
+          <span class="text-amber-400">${ch.op}</span>
+          <span class="text-fuchsia-300">${fracHTML(ch.c, ch.d)}</span>
+          <span class="text-slate-400">=</span>
+          <span class="text-amber-300">?</span>
+        </div>
+      `;
+
+      const arena = document.getElementById('game-arena');
+      arena.className = 'relative w-full h-[470px] sm:h-[520px] rounded-[2rem] overflow-hidden border-4 border-violet-400/80 shadow-2xl bg-gradient-to-b from-[#050816] via-[#131136] to-[#1e1b4b]';
+
+      let starsHTML = '';
+      for (let i = 0; i < 36; i++) {
+        const sx = (i * 29 + 11) % 98;
+        const sy = (i * 19 + 7) % 85;
+        const sz = 2 + (i % 3);
+        starsHTML += `<div class="star-twinkle absolute rounded-full bg-white pointer-events-none" style="left:${sx}%;top:${sy}%;width:${sz}px;height:${sz}px;animation-delay:${(i % 5) * 0.45}s"></div>`;
+      }
+
+      arena.innerHTML = `
+        ${starsHTML}
+        <svg id="space-laser-svg" class="absolute inset-0 w-full h-full pointer-events-none z-40"></svg>
+        <div id="meteors-layer" class="absolute inset-0 z-20"></div>
+        <!-- Torreta / Astronauta en la base -->
+        <div class="absolute bottom-3 left-1/2 -translate-x-1/2 z-30 flex flex-col items-center pointer-events-none">
+          <div class="px-5 py-2 rounded-t-3xl bg-gradient-to-t from-cyan-600 to-sky-400 border-2 border-cyan-200 shadow-[0_0_25px_rgba(56,189,248,0.75)] flex items-center gap-2">
+            <span class="text-3xl">🧑‍🚀</span>
+            <span class="font-display font-bold text-slate-950 text-sm uppercase">Torreta Láser</span>
+          </div>
+          <div class="w-40 h-3 rounded-full bg-cyan-400/40 blur-sm"></div>
+        </div>
+      `;
+
+      const layer = document.getElementById('meteors-layer');
+      const W = Math.max(arena.clientWidth, 640);
+      const options = shuffle(ch.opts);
+      const meteorColors = [
+        { bg: '#ea580c', glow: 'rgba(249,115,22,0.75)', border: '#fed7aa' },
+        { bg: '#db2777', glow: 'rgba(236,72,153,0.75)', border: '#fbcfe8' },
+        { bg: '#7c3aed', glow: 'rgba(139,92,246,0.75)', border: '#ddd6fe' },
+        { bg: '#0284c7', glow: 'rgba(56,189,248,0.75)', border: '#bae6fd' }
+      ];
+
+      gameSession.entities = options.map((opt, idx) => {
+        const isCorrect = opt[0] === ch.ans[0] && opt[1] === ch.ans[1];
+        const mc = meteorColors[idx % meteorColors.length];
+        const slotW = (W - 100) / 4;
+        const x = 28 + idx * slotW + Math.random() * Math.max(10, slotW - 120);
+        const y = -30 - idx * 65;
+
+        const el = document.createElement('div');
+        el.className = 'game-target flex items-center justify-center';
+        el.style.width = '122px';
+        el.style.height = '122px';
+        el.innerHTML = `
+          <div class="w-[116px] h-[116px] rounded-[46%_54%_51%_49%/48%_44%_56%_52%] border-4 flex items-center justify-center relative"
+               style="background: radial-gradient(circle at 30% 30%, #fde047 0%, ${mc.bg} 62%, #1e1b4b 100%); border-color:${mc.border}; box-shadow: 0 0 28px ${mc.glow};">
+            <div class="text-white text-4xl drop-shadow-[0_2px_6px_rgba(0,0,0,0.9)]">${fracHTML(opt[0], opt[1])}</div>
+          </div>
+        `;
+
+        const entity = {
+          el, x, y,
+          vy: 0.48 + (gameSession.difficulty * 0.14) + Math.random() * 0.22,
+          isCorrect,
+          opt
+        };
+
+        el.addEventListener('click', (e) => {
+          e.stopPropagation();
+          fireLaserAt(entity);
+          handleTargetHit(entity, 'space');
+        });
+
+        layer.appendChild(el);
+        return entity;
+      });
+
+      function animateSpace() {
+        if (!gameSession.active) return;
+        if (!gameSession.paused) {
+          const ah = arena.clientHeight || 480;
+          gameSession.entities.forEach(ent => {
+            ent.y += ent.vy;
+            if (ent.y > ah - 115) {
+              ent.y = -110; // Reaparece arriba suavemente sin frustrar al niño
+            }
+            ent.el.style.transform = `translate3d(${ent.x.toFixed(1)}px, ${ent.y.toFixed(1)}px, 0)`;
+          });
+        }
+        gameSession.rafId = requestAnimationFrame(animateSpace);
+      }
+      gameSession.rafId = requestAnimationFrame(animateSpace);
+    }
+
+    function fireLaserAt(entity) {
+      SoundFX.laser();
+      const arena = document.getElementById('game-arena');
+      const svg = document.getElementById('space-laser-svg');
+      if (!svg) return;
+      const startX = arena.clientWidth / 2;
+      const startY = arena.clientHeight - 54;
+      const endX = entity.x + 61;
+      const endY = entity.y + 61;
+
+      const line = document.createElementNS('http://www.w3.org/2000/svg', 'line');
+      line.setAttribute('x1', startX);
+      line.setAttribute('y1', startY);
+      line.setAttribute('x2', endX);
+      line.setAttribute('y2', endY);
+      line.setAttribute('stroke', entity.isCorrect ? '#38bdf8' : '#fb7185');
+      line.setAttribute('stroke-linecap', 'round');
+      line.setAttribute('class', 'laser-beam-anim');
+      svg.appendChild(line);
+      setTimeout(() => line.remove(), 380);
+    }
+
+    /* -------------------------------------------------------------------------
+       MANEJADOR DE IMPACTO COMÚN (GLOBOS Y METEORITOS)
+       ------------------------------------------------------------------------- */
+    function handleTargetHit(entity, mode) {
+      if (!gameSession.active || gameSession.paused) return;
+      const arena = document.getElementById('game-arena');
+      const ch = gameSession.challenges[gameSession.index];
+      const student = getActiveStudent();
+
+      appData.telemetry.totalClicks += 1;
+      appData.telemetry.effectiveClicks += 1;
+
+      if (entity.isCorrect) {
+        gameSession.paused = true;
+        const elapsed = performance.now() - gameSession.challengeStartMs;
+        gameSession.roundTimesMs.push(elapsed);
+        appData.telemetry.totalResponseMs += elapsed;
+        appData.telemetry.responseCount += 1;
+
+        if (mode === 'balloons') SoundFX.pop();
+        else SoundFX.success();
+
+        spawnParticles(arena, entity.x + 60, entity.y + 60);
+        entity.el.style.opacity = '0';
+        entity.el.style.pointerEvents = 'none';
+
+        const bonus = gameSession.streak >= 2 ? 25 : 0;
+        gameSession.roundXP += 100 + bonus;
+        gameSession.streak += 1;
+        if (!gameSession.hadRetryOnCurrent) gameSession.roundCorrectFirstTry += 1;
+
+        student.xp += 100 + bonus;
+        student.stats[gameSession.world].ok += 1;
+        saveData();
+        updateGameHUD();
+        showToast(`🌟 ¡Excelente! +${100 + bonus} XP`, 'success');
+
+        setTimeout(() => advanceOrFinishRound(), 720);
+      } else {
+        // REINTENTO GUIADO
+        SoundFX.hint();
+        gameSession.paused = true;
+        gameSession.streak = 0;
+        gameSession.hadRetryOnCurrent = true;
+
+        student.stats[gameSession.world].retry += 1;
+        appData.telemetry.totalRetries += 1;
+        saveData();
+        updateGameHUD();
+
+        entity.el.classList.add('shake-bounce');
+        setTimeout(() => entity.el.classList.remove('shake-bounce'), 460);
+
+        openGuidedHint(
+          '¡Buen intento! Mira esta Pista Visual',
+          ch.hint,
+          ch.visual()
+        );
+      }
+    }
+
+    /* -------------------------------------------------------------------------
+       MINIJUEGO 3: MERCADO Y PIZZERÍA DE CALCA (REGISTRO SEMIÓTICO - DUVAL)
+       ------------------------------------------------------------------------- */
+    function setupMarketChallenge() {
+      const ch = gameSession.challenges[gameSession.index];
+      gameSession.marketSelected = new Set();
+      for (let i = 0; i < (ch.prefilled || 0); i++) {
+        gameSession.marketSelected.add(i);
+      }
+
+      const promptBar = document.getElementById('game-prompt-bar');
+      promptBar.innerHTML = `
+        <span class="text-3xl">👨‍🍳</span>
+        <span class="text-lg sm:text-2xl font-extrabold text-amber-100">${ch.prompt}</span>
+      `;
+
+      const arena = document.getElementById('game-arena');
+      arena.className = 'relative w-full h-[470px] sm:h-[520px] rounded-[2rem] overflow-hidden border-4 border-amber-400/80 shadow-2xl bg-gradient-to-b from-[#451a03] via-[#78350f] to-[#291002] flex flex-col items-center justify-between p-5';
+
+      renderMarketStage();
+    }
+
+    function renderMarketStage() {
+      const ch = gameSession.challenges[gameSession.index];
+      const arena = document.getElementById('game-arena');
+      const count = gameSession.marketSelected.size;
+
+      let interactiveSVG = '';
+      if (ch.kind === 'pizza') {
+        const cx = 140, cy = 140, r = 122;
+        let slices = '';
+        for (let i = 0; i < ch.total; i++) {
+          const a1 = (i * 2 * Math.PI) / ch.total - Math.PI / 2;
+          const a2 = ((i + 1) * 2 * Math.PI) / ch.total - Math.PI / 2;
+          const x1 = cx + r * Math.cos(a1), y1 = cy + r * Math.sin(a1);
+          const x2 = cx + r * Math.cos(a2), y2 = cy + r * Math.sin(a2);
+          const large = (a2 - a1) > Math.PI ? 1 : 0;
+          const d = `M ${cx} ${cy} L ${x1.toFixed(2)} ${y1.toFixed(2)} A ${r} ${r} 0 ${large} 1 ${x2.toFixed(2)} ${y2.toFixed(2)} Z`;
+          const isSel = gameSession.marketSelected.has(i);
+          const isFixed = i < (ch.prefilled || 0);
+          const midA = (a1 + a2) / 2;
+          const px = cx + r * 0.56 * Math.cos(midA), py = cy + r * 0.56 * Math.sin(midA);
+
+          slices += `
+            <g class="svg-slice" onclick="toggleMarketPiece(${i}, ${isFixed})">
+              <path d="${d}" fill="${isSel ? (isFixed ? '#f59e0b' : '#facc15') : '#1e293b'}" stroke="#fffbeb" stroke-width="3.5" />
+              ${isSel ? `<circle cx="${px.toFixed(1)}" cy="${py.toFixed(1)}" r="10" fill="#dc2626" opacity="0.9" pointer-events="none"/>` : ''}
+            </g>
+          `;
+        }
+        interactiveSVG = `
+          <svg width="280" height="280" viewBox="0 0 280 280" class="drop-shadow-2xl">
+            <circle cx="140" cy="140" r="134" fill="#b45309" stroke="#fde68a" stroke-width="4" />
+            ${slices}
+          </svg>
+        `;
+      } else if (ch.kind === 'bar') {
+        const w = 520, h = 110;
+        const cw = w / ch.total;
+        let cells = '';
+        for (let i = 0; i < ch.total; i++) {
+          const isSel = gameSession.marketSelected.has(i);
+          const isFixed = i < (ch.prefilled || 0);
+          cells += `
+            <rect class="svg-slice" onclick="toggleMarketPiece(${i}, ${isFixed})"
+              x="${i * cw + 3}" y="6" width="${cw - 6}" height="${h - 12}" rx="10"
+              fill="${isSel ? (isFixed ? '#38bdf8' : '#34d399') : '#1e293b'}" stroke="#f8fafc" stroke-width="3.5" />
+          `;
+        }
+        interactiveSVG = `
+          <svg width="520" height="110" viewBox="0 0 520 110" class="max-w-full drop-shadow-2xl">
+            ${cells}
+          </svg>
+        `;
+      } else {
+        // Jarra de chicha morada graduada
+        const h = 220, w = 150;
+        const chH = h / ch.total;
+        let levels = '';
+        for (let i = 0; i < ch.total; i++) {
+          const rowIdx = ch.total - 1 - i; // llenar desde abajo
+          const isSel = gameSession.marketSelected.has(i);
+          levels += `
+            <rect class="svg-slice" onclick="toggleMarketPiece(${i}, false)"
+              x="14" y="${16 + rowIdx * chH}" width="${w - 28}" height="${chH - 4}" rx="6"
+              fill="${isSel ? '#9333ea' : '#1e293b'}" stroke="#f8fafc" stroke-width="2.5" />
+          `;
+        }
+        interactiveSVG = `
+          <svg width="210" height="255" viewBox="0 0 210 255" class="drop-shadow-2xl">
+            <path d="M150,55 C195,55 195,180 150,180" fill="none" stroke="#f8fafc" stroke-width="10" stroke-linecap="round"/>
+            <rect x="8" y="10" width="144" height="232" rx="18" fill="#0f172a" stroke="#f8fafc" stroke-width="5"/>
+            ${levels}
+          </svg>
+        `;
+      }
+
+      arena.innerHTML = `
+        <div class="text-sm font-black uppercase tracking-wider text-amber-200 bg-slate-900/75 px-4 py-1.5 rounded-full border border-amber-400/50">
+          Toca las porciones con el Air Mouse · Seleccionadas: <span class="text-emerald-300 text-base">${count} / ${ch.total}</span>
+        </div>
+
+        <div class="flex-1 flex items-center justify-center w-full">
+          ${interactiveSVG}
+        </div>
+
+        <div class="flex flex-wrap items-center justify-center gap-4">
+          <button onclick="clearMarketSelection()"
+            class="fitts-btn px-5 py-3 rounded-2xl bg-slate-800 hover:bg-slate-700 text-slate-200 font-black text-base border-2 border-slate-500 cursor-pointer">
+            ↺ Limpiar
+          </button>
+          <button onclick="submitMarketAnswer()"
+            class="fitts-btn px-9 py-3.5 rounded-2xl bg-gradient-to-r from-emerald-400 to-teal-400 text-slate-950 font-display font-bold text-2xl border-4 border-emerald-200 shadow-xl shadow-emerald-500/30 cursor-pointer">
+            🍽️ ¡Servir Pedido!
+          </button>
+        </div>
+      `;
+    }
+
+    function toggleMarketPiece(idx, isFixed) {
+      if (gameSession.paused) return;
+      appData.telemetry.totalClicks += 1;
+      appData.telemetry.effectiveClicks += 1;
+      saveData();
+
+      if (isFixed) {
+        SoundFX.tick();
+        showToast('Esa porción ya estaba servida en el pedido. Toca las vacías.', 'warning');
+        return;
+      }
+      SoundFX.pop();
+      if (gameSession.marketSelected.has(idx)) gameSession.marketSelected.delete(idx);
+      else gameSession.marketSelected.add(idx);
+      renderMarketStage();
+    }
+
+    function clearMarketSelection() {
+      SoundFX.click();
+      const ch = gameSession.challenges[gameSession.index];
+      gameSession.marketSelected = new Set();
+      for (let i = 0; i < (ch.prefilled || 0); i++) gameSession.marketSelected.add(i);
+      renderMarketStage();
+    }
+
+    function submitMarketAnswer() {
+      if (!gameSession.active || gameSession.paused) return;
+      const ch = gameSession.challenges[gameSession.index];
+      const count = gameSession.marketSelected.size;
+      const student = getActiveStudent();
+
+      appData.telemetry.totalClicks += 1;
+      appData.telemetry.effectiveClicks += 1;
+
+      if (count === ch.target) {
+        gameSession.paused = true;
+        const elapsed = performance.now() - gameSession.challengeStartMs;
+        gameSession.roundTimesMs.push(elapsed);
+        appData.telemetry.totalResponseMs += elapsed;
+        appData.telemetry.responseCount += 1;
+
+        SoundFX.success();
+        const arena = document.getElementById('game-arena');
+        spawnParticles(arena, arena.clientWidth / 2, arena.clientHeight / 2);
+
+        const bonus = gameSession.streak >= 2 ? 25 : 0;
+        gameSession.roundXP += 100 + bonus;
+        gameSession.streak += 1;
+        if (!gameSession.hadRetryOnCurrent) gameSession.roundCorrectFirstTry += 1;
+
+        student.xp += 100 + bonus;
+        student.stats.market.ok += 1;
+        saveData();
+        updateGameHUD();
+        showToast(`🍕 ¡Pedido perfecto (${count}/${ch.total})! +${100 + bonus} XP`, 'success');
+
+        setTimeout(() => advanceOrFinishRound(), 780);
+      } else {
+        SoundFX.hint();
+        gameSession.paused = true;
+        gameSession.streak = 0;
+        gameSession.hadRetryOnCurrent = true;
+        student.stats.market.retry += 1;
+        appData.telemetry.totalRetries += 1;
+        saveData();
+        updateGameHUD();
+
+        const diff = ch.target - count;
+        const msg = diff > 0
+          ? `Pintaste ${count} de ${ch.total} partes, pero te faltan pintar ${diff} parte(s) más para completar el pedido.`
+          : `Pintaste ${count} de ${ch.total} partes, te sobran ${Math.abs(diff)} parte(s). Toca para despintar y vuelve a servir.`;
+
+        openGuidedHint(
+          '¡Revisa tu pedido antes de servir!',
+          msg,
+          `${barSVG(count, ch.total, '#fb7185', 220, 42, `Pintaste: ${count}/${ch.total}`)} <span class="text-3xl font-black text-amber-400">→</span> ${barSVG(ch.target, ch.total, '#34d399', 220, 42, `Meta: ${ch.target}/${ch.total}`)}`
+        );
+      }
+    }
+
+    function openGuidedHint(title, msg, visualHTML) {
+      document.getElementById('hint-title').textContent = title;
+      document.getElementById('hint-message').textContent = msg;
+      document.getElementById('hint-visual').innerHTML = visualHTML;
+      document.getElementById('guided-hint-modal').classList.remove('hidden');
+    }
+
+    function closeGuidedHint() {
+      SoundFX.click();
+      document.getElementById('guided-hint-modal').classList.add('hidden');
+      gameSession.paused = false;
+    }
+
+    function advanceOrFinishRound() {
+      if (gameSession.index + 1 < gameSession.challenges.length) {
+        gameSession.index += 1;
+        loadCurrentChallenge();
+      } else {
+        finishRound();
+      }
+    }
+
+    function finishRound() {
+      stopGameLoop();
+      SoundFX.celebrate();
+      launchConfetti();
+
+      const total = gameSession.challenges.length;
+      const acc = Math.round((gameSession.roundCorrectFirstTry / total) * 100);
+      const starsEarned = acc >= 100 ? 3 : acc >= 50 ? 2 : 1;
+      const avgSec = gameSession.roundTimesMs.length > 0
+        ? (gameSession.roundTimesMs.reduce((a, b) => a + b, 0) / gameSession.roundTimesMs.length / 1000).toFixed(1)
+        : '0.0';
+
+      const student = getActiveStudent();
+      student.stars[gameSession.world] = Math.max(student.stars[gameSession.world] || 0, starsEarned);
+      saveData();
+
+      document.getElementById('summary-stars').textContent = '⭐'.repeat(starsEarned) + '☆'.repeat(3 - starsEarned);
+      document.getElementById('summary-title').textContent = starsEarned === 3 ? '¡Dominio Total!' : '¡Gran Trabajo!';
+      document.getElementById('summary-student').textContent = `${student.avatar} ${student.name}`;
+      document.getElementById('summary-xp').textContent = `+${gameSession.roundXP} XP`;
+      document.getElementById('summary-acc').textContent = `${acc}%`;
+      document.getElementById('summary-time').textContent = `${avgSec} s`;
+      document.getElementById('round-summary-modal').classList.remove('hidden');
+    }
+
+    function nextStudentFromSummary() {
+      document.getElementById('round-summary-modal').classList.add('hidden');
+      runRoulette();
+      setTimeout(() => startMinigame(gameSession.world, gameSession.difficulty), 1150);
+    }
+
+    function backToMapFromSummary() {
+      document.getElementById('round-summary-modal').classList.add('hidden');
+      navigateTo('map');
+    }
+
+    /* =========================================================================
+       9. PANEL DOCENTE: KPIs, BARRAS DE DOMINIO, CRUD ESTUDIANTES Y CSV
+       ========================================================================= */
+    function renderTeacherPanel() {
+      const tel = appData.telemetry;
+      const clickRate = tel.totalClicks > 0 ? Math.round((tel.effectiveClicks / tel.totalClicks) * 100) : 100;
+      const avgSec = tel.responseCount > 0 ? (tel.totalResponseMs / tel.responseCount / 1000).toFixed(1) : '0.0';
+      const vidPct = Math.round((tel.watchedVideos.length / TOTAL_VIDEOS) * 100);
+
+      document.getElementById('kpi-hci-clicks').textContent = `${clickRate}%`;
+      document.getElementById('kpi-hci-clicks-sub').textContent = `${tel.effectiveClicks} efectivos de ${tel.totalClicks} clics`;
+      document.getElementById('kpi-avg-time').textContent = `${avgSec} s`;
+      document.getElementById('kpi-retries').textContent = `${tel.totalRetries}`;
+      document.getElementById('kpi-videos-pct').textContent = `${vidPct}%`;
+      document.getElementById('kpi-videos-sub').textContent = `${tel.watchedVideos.length} de ${TOTAL_VIDEOS} videolecciones vistas`;
+
+      // Gráfico de barras por bloque curricular
+      const barsEl = document.getElementById('teacher-domain-bars');
+      barsEl.innerHTML = ['balloons', 'space', 'market'].map(w => {
+        const meta = WORLDS[w];
+        let ok = 0, retry = 0;
+        appData.students.forEach(s => {
+          ok += s.stats[w].ok;
+          retry += s.stats[w].retry;
+        });
+        const tot = ok + retry;
+        const pct = tot > 0 ? Math.round((ok / tot) * 100) : 0;
+        return `
+          <div class="space-y-1.5">
+            <div class="flex items-center justify-between text-sm sm:text-base font-extrabold">
+              <span class="text-white">${meta.title} <span class="text-slate-400 font-semibold">(${meta.blockName})</span></span>
+              <span class="text-slate-200">${pct}% <span class="text-xs text-slate-400">(${ok} aciertos / ${retry} reintentos)</span></span>
+            </div>
+            <div class="w-full h-7 bg-slate-900 rounded-2xl overflow-hidden border border-slate-700 p-1">
+              <div class="h-full rounded-xl transition-all duration-500" style="width:${pct}%; background-color:${meta.barColor};"></div>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      // Tabla de nómina
+      const tbody = document.getElementById('teacher-students-tbody');
+      tbody.innerHTML = appData.students.map((s, idx) => {
+        const isCurrent = s.id === appData.activeStudentId;
+        const ok = s.stats.balloons.ok + s.stats.space.ok + s.stats.market.ok;
+        const ret = s.stats.balloons.retry + s.stats.space.retry + s.stats.market.retry;
+        const acc = (ok + ret) > 0 ? Math.round((ok / (ok + ret)) * 100) : 0;
+        const stars = (s.stars.balloons || 0) + (s.stars.space || 0) + (s.stars.market || 0);
+        return `
+          <tr class="${isCurrent ? 'bg-amber-400/10' : 'hover:bg-slate-800/70'} transition-colors">
+            <td class="py-3 px-4 font-black text-cyan-300">#${String(idx + 1).padStart(2, '0')}</td>
+            <td class="py-3 px-4">
+              <div class="flex items-center gap-2.5">
+                <span class="text-2xl">${s.avatar}</span>
+                <div>
+                  <div class="font-extrabold text-white">${s.name}</div>
+                  ${isCurrent ? '<span class="text-[10px] font-black uppercase text-amber-300">★ En Turno</span>' : ''}
+                </div>
+              </div>
+            </td>
+            <td class="py-3 px-4 text-center font-black text-amber-300">⭐ ${stars}</td>
+            <td class="py-3 px-4 text-center font-black text-emerald-300">${s.xp} XP</td>
+            <td class="py-3 px-4 text-center text-slate-200">${ok} / ${ret}</td>
+            <td class="py-3 px-4 text-center font-black ${acc >= 75 ? 'text-emerald-300' : acc >= 50 ? 'text-amber-300' : 'text-rose-300'}">${acc}%</td>
+            <td class="py-3 px-4 text-right">
+              <div class="inline-flex items-center gap-1.5">
+                <button onclick="selectStudent(${s.id}, true)" class="px-3 py-2 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 font-black text-xs cursor-pointer">Dar Turno</button>
+                <button onclick="startEditStudent(${s.id})" class="px-3 py-2 rounded-xl bg-slate-700 hover:bg-cyan-500 hover:text-slate-950 text-white font-bold text-xs cursor-pointer">✏️</button>
+                <button onclick="requestDeleteStudent(${s.id})" class="px-3 py-2 rounded-xl bg-slate-700 hover:bg-rose-500 text-white font-bold text-xs cursor-pointer">🗑️</button>
+              </div>
+            </td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    function saveStudentForm(e) {
+      e.preventDefault();
+      const idVal = document.getElementById('crud-student-id').value;
+      const name = document.getElementById('crud-student-name').value.trim();
+      const avatar = document.getElementById('crud-student-avatar').value;
+      if (!name) return;
+
+      if (idVal) {
+        const st = appData.students.find(s => s.id === Number(idVal));
+        if (st) {
+          st.name = name;
+          st.avatar = avatar;
+          showToast(`✏️ Datos de ${name} actualizados.`, 'success');
+        }
+      } else {
+        const newId = appData.students.reduce((m, s) => Math.max(m, s.id), 0) + 1;
+        appData.students.push({
+          id: newId, name, avatar, xp: 0,
+          stars: { balloons: 0, space: 0, market: 0 },
+          stats: { balloons: { ok: 0, retry: 0 }, space: { ok: 0, retry: 0 }, market: { ok: 0, retry: 0 } }
+        });
+        showToast(`✅ ${name} agregado a la nómina de 5.° A.`, 'success');
+      }
+
+      SoundFX.success();
+      cancelEditStudent();
+      saveData();
+      renderHeaderStudents();
+      renderTeacherPanel();
+    }
+
+    function startEditStudent(id) {
+      SoundFX.click();
+      const st = appData.students.find(s => s.id === id);
+      if (!st) return;
+      document.getElementById('crud-student-id').value = st.id;
+      document.getElementById('crud-student-name').value = st.name;
+      document.getElementById('crud-student-avatar').value = st.avatar;
+      document.getElementById('crud-submit-btn').textContent = '💾 Guardar Cambios';
+      document.getElementById('crud-cancel-btn').classList.remove('hidden');
+      document.getElementById('crud-student-name').focus();
+    }
+
+    function cancelEditStudent() {
+      document.getElementById('crud-student-id').value = '';
+      document.getElementById('crud-student-name').value = '';
+      document.getElementById('crud-submit-btn').textContent = '➕ Agregar Alumno';
+      document.getElementById('crud-cancel-btn').classList.add('hidden');
+    }
+
+    function requestDeleteStudent(id) {
+      if (appData.students.length <= 1) {
+        showToast('Debe quedar al menos 1 estudiante en la nómina.', 'warning');
+        return;
+      }
+      const st = appData.students.find(s => s.id === id);
+      if (!st) return;
+      openConfirmModal('Eliminar Estudiante', `¿Deseas retirar a ${st.name} de la nómina de 5.° A?`, () => {
+        appData.students = appData.students.filter(s => s.id !== id);
+        if (appData.activeStudentId === id) appData.activeStudentId = appData.students[0].id;
+        saveData();
+        renderHeaderStudents();
+        renderTeacherPanel();
+        showToast(`🗑️ ${st.name} fue retirado de la nómina.`, 'info');
+      });
+    }
+
+    function openResetConfirm() {
+      openConfirmModal('Reiniciar Demo', 'Esto restaurará los 10 estudiantes de ejemplo y las métricas iniciales de telemetría.', () => {
+        appData = createDefaultData();
+        saveData();
+        renderHeaderStudents();
+        renderMapStats();
+        renderTeacherPanel();
+        SoundFX.click();
+        showToast('🔄 Datos de demostración restaurados.', 'info');
+      });
+    }
+
+    function exportCSV() {
+      SoundFX.click();
+      const tel = appData.telemetry;
+      const clickRate = tel.totalClicks > 0 ? Math.round((tel.effectiveClicks / tel.totalClicks) * 100) : 100;
+      const avgSec = tel.responseCount > 0 ? (tel.totalResponseMs / tel.responseCount / 1000).toFixed(1) : '0.0';
+
+      const headers = ['Nro', 'Estudiante', 'Estrellas_Totales', 'Puntaje_XP', 'SumaResta_OK', 'MultDiv_OK', 'Semiotico_OK', 'Reintentos_Totales', 'Precision_%'];
+      const rows = appData.students.map((s, i) => {
+        const stars = (s.stars.balloons || 0) + (s.stars.space || 0) + (s.stars.market || 0);
+        const ok = s.stats.balloons.ok + s.stats.space.ok + s.stats.market.ok;
+        const ret = s.stats.balloons.retry + s.stats.space.retry + s.stats.market.retry;
+        const acc = (ok + ret) > 0 ? Math.round((ok / (ok + ret)) * 100) : 0;
+        return [i + 1, `"${s.name}"`, stars, s.xp, s.stats.balloons.ok, s.stats.space.ok, s.stats.market.ok, ret, `${acc}%`].join(',');
+      });
+
+      rows.push('');
+      rows.push(`"TELEMETRIA_HCI_AULA","Clics_Efectivos_%: ${clickRate}%","Tiempo_Prom_s: ${avgSec}","Reintentos_Aula: ${tel.totalRetries}","Videos_Vistos: ${tel.watchedVideos.length}/${TOTAL_VIDEOS}"`);
+
+      const csv = '\uFEFF' + [headers.join(','), ...rows].join('\n');
+      const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `Reporte_FracciPlay_5A_ElCarmen_${new Date().toISOString().slice(0, 10)}.csv`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      showToast('📥 Reporte CSV exportado correctamente.', 'success');
+    }
+
+    /* =========================================================================
+       10. INICIALIZACIÓN
+       ========================================================================= */
+    window.addEventListener('DOMContentLoaded', () => {
+      renderHeaderStudents();
+      renderMapStats();
+      navigateTo('map');
+    });
+  </script>
+</body>
+</html>
